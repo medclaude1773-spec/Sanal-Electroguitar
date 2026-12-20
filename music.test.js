@@ -107,7 +107,7 @@ test('bateri örnekleri ve eşzamanlı bas davul ile hi-hat',()=>{
    const data=new Float32Array(size)
    return {getChannelData:()=>data}
  }}
- for(let i=0;i<6;i++){
+ for(let i=0;i<8;i++){
    const data=drumBuffer(ac,i).getChannelData(0)
    assert.ok(data.every(x=>Math.abs(x)<=1))
    assert.ok(data.some(x=>Math.abs(x)>.1))

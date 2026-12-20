@@ -35,7 +35,7 @@ async function run(){
     for(const [mode,keys] of [['baglama','12321'],['harp','12345678'],['drums','1212']]){
       await page.selectOption('#instrument',mode)
       await page.click('#closeDrawer')
-      const pos={baglama:[895,80],harp:[175,0],drums:[265,-110]}[mode]
+      const pos={baglama:[895,80],harp:[175,0],drums:[560,110]}[mode]
       const board=page.locator('#board')
       const position=await board.evaluate((c,[x,y])=>({x:c.clientWidth*x/1120,y:c.clientHeight*(315+y)/630}),pos)
       await board.click({position})

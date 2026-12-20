@@ -18,18 +18,22 @@ const kits = {
     ]
   },
   drums: {
-    tuning:[0,1,2,3,4,5], labels:['Bas davul','Trampet','Hi-hat','Tom','Pes tom','Zil'],
-    help:'Kamerada ellerin bagete dönüşür; pedlere vur, tıkla veya 1–6 tuşlarını kullan. Yeşil pedleri birlikte vur. Mikrofon bas davul, trampet ve hi-hat için yaklaşık bir tahmin verir.',
+    tuning:[0,1,2,3,4,5,6,7], labels:['Bas davul','Trampet','Hi-hat','Üst tom','Orta tom','Pes tom','Crash zil','Ride zil'],
+    help:'Full ekipman bateri · Kamerada ellerin bagete dönüşür; davul ve zillere vur, tıkla veya 1–8 tuşlarını kullan. Yeşil hedefleri birlikte vur.',
     lessons:[
       {name:'Dört vuruş',steps:['10','20','10','20']},
       {name:'Tom geçişi',steps:['40','40','50','50','60']},
-      {name:'Eşzamanlı vuruşlar',steps:['xxx0x0','xxx00x','xxx0x0','xxx00x']}
+      {name:'Eşzamanlı vuruşlar',steps:['xxx0x0','xxx00x','xxx0x0','xxx00x']},
+      {name:'Full Set Rock Ritmi',steps:['x0xxxx0x','0xxxxx0x','xxxxx0x0','0xxxxx0x']}
     ]
   }
 }
+function drumRadius(s){
+  return [102,76,66,66,70,82,80,86][s]||80
+}
 function kitPosition(mode,s){
   if(mode==='harp')return [175+110*s,0]
-  if(mode==='drums')return [265+295*(s%3),s<3?-110:110]
+  if(mode==='drums')return [[560,110],[365,95],[175,15],[445,-75],[675,-75],[805,105],[245,-160],[915,-145]][s]||[560,0]
   return [0,80-s*80]
 }
 function kitHit(mode,x,y){
@@ -38,23 +42,34 @@ function kitHit(mode,x,y){
     if(mode==='baglama'){
       const f=Math.round((895-x)/90)
       if(Math.abs(y-cy)<38 && f>=0 && f<=7)return {s,f}
-    }else if(mode==='harp'?Math.abs(x-cx)<50 && Math.abs(y)<185:Math.hypot(x-cx,y-cy)<96){
+    }else if(mode==='harp'?Math.abs(x-cx)<50 && Math.abs(y)<185:Math.hypot(x-cx,y-cy)<drumRadius(s)){
       return {s,f:0}
     }
   }
 }
 function drumBuffer(ac,s){
-  const duration=[.42,.25,.1,.36,.48,.8][s]
+  const duration=[.45,.26,.11,.36,.44,.54,1.1,1.3][s]||.35
   const buffer=ac.createBuffer(1,Math.ceil(ac.sampleRate*duration),ac.sampleRate)
   const data=buffer.getChannelData(0)
-  let phase=0,prev=0
+  let phase=0,prev=0,p2=0
   for(let i=0;i<data.length;i++){
     const t=i/ac.sampleRate, noise=Math.random()*2-1
-    phase+=2*Math.PI*([55,185,0,143,100,0][s]+95*Math.exp(-t*42))/ac.sampleRate
-    const tone=Math.sin(phase)
-    const sample=s===1?.35*tone+.65*noise:s===2||s===5?(noise-prev)*.5:tone
-    data[i]=sample*Math.exp(-6*t/duration)
-    prev=noise
+    if(s===0){
+      phase+=2*Math.PI*(44+86*Math.exp(-t*28))/ac.sampleRate
+      data[i]=Math.max(-1,Math.min(1,(Math.sin(phase)+.18*noise*Math.exp(-t*45))*Math.exp(-5.5*t/duration)))
+    }else if(s===1){
+      phase+=2*Math.PI*(190+60*Math.exp(-t*35))/ac.sampleRate
+      data[i]=Math.max(-1,Math.min(1,(.38*Math.sin(phase)+.62*(noise-.4*prev))*Math.exp(-6.5*t/duration)))
+    }else if(s===2||s===6||s===7){
+      const hp=(noise-prev)*.65-(p2*.2)
+      const bell=s===7?Math.sin(2*Math.PI*740*t)*.22*Math.exp(-t*5)+Math.sin(2*Math.PI*1110*t)*.14*Math.exp(-t*7):0
+      data[i]=Math.max(-1,Math.min(1,(hp*(s===2?.8:.65)+bell)*Math.exp(-(s===2?9:4.2)*t/duration)))
+    }else{
+      const baseF=[195,145,105][s-3]||140, span=[60,50,40][s-3]||45
+      phase+=2*Math.PI*(baseF-span*(1-Math.exp(-t*14)))/ac.sampleRate
+      data[i]=(.9*Math.sin(phase)+.1*noise*Math.exp(-t*30))*Math.exp(-5.2*t/duration)
+    }
+    p2=prev; prev=noise
   }
   return buffer
 }
@@ -96,4 +111,4 @@ function guitarBuffer(ac,freq,duration=2.2){
   }
   return buffer
 }
-if(typeof module!=='undefined')module.exports={kits,kitHit,kitPosition,drumHits,drumBuffer,guitarBuffer}
+if(typeof module!=='undefined')module.exports={kits,kitHit,kitPosition,drumRadius,drumHits,drumBuffer,guitarBuffer}
