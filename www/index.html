@@ -152,7 +152,7 @@ function feedback(notes){
  return (mode==='drums'?'':identify(notes)||'')+'\nEksik · '+list(difference(expected,notes))+'\nFazla · '+list(difference(notes,expected))
 }
 function report(){
- const active=[...voices.values()].filter(v=>!v.preview && v.time!==-Infinity)
+ const active=[...voices.values()].filter(v=>!v.preview && !v.released && v.time!==-Infinity)
  $('feedback').textContent='Çalınan · '+(active.map(describe).join('\n')||'—')+'\n'+feedback(active.map(valueOfNote))
  $('heard').textContent=audioStream?'Mikrofon · '+(heard.map(label).join(', ')||'Sessizlik')+'\n'+feedback(heard):''
  const ch=identify(active.map(valueOfNote))
@@ -168,7 +168,15 @@ function mute(s){
  voice.o.stop(t+.06)
 }
 function release(owner){
- for(const [s,v] of voices)if(v.owners.delete(owner)&&!v.owners.size&&mode!=='drums')mute(s)
+ for(const [s,v] of voices)if(v.owners.delete(owner)&&!v.owners.size&&mode!=='drums'){
+   if(!kit){
+     v.released=true
+     const t=ac.currentTime
+     v.g.gain.cancelAndHoldAtTime(t)
+     v.g.gain.setTargetAtTime(0,t,.28)
+     v.o.stop(t+1.1)
+   }else mute(s)
+ }
  report()
 }
 function clearStrings(){for(const s of voices.keys())mute(s);report()}
@@ -201,7 +209,15 @@ function playNotes(owner,notes,preview=false){
    mute(s)
    const g=ac.createGain()
    let o
-   if(mode==='drums'){
+   if(!kit){
+   const mx=(a[4][0]+a[8][0])/2, my=(a[4][1]+a[8][1])/2
+   const lp=new DOMPoint(mx,my).matrixTransform(world().inverse())
+   if(lp.x>=40&&lp.x<=420){
+    ctx.beginPath();ctx.moveTo(mx-9,my-9);ctx.lineTo(mx+10,my-5);ctx.lineTo(mx-1,my+13);ctx.closePath()
+    ctx.fillStyle='#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+   }
+  }
+  if(mode==='drums'){
      o=ac.createBufferSource()
      o.buffer=drumBuffer(ac,s)
      g.gain.value=.85
@@ -240,7 +256,7 @@ function playNotes(owner,notes,preview=false){
  }
  report()
  if(preview||timer)return
- const active=[...voices.values()].filter(v=>!v.preview && (mode!=='drums'||t-v.time<.12))
+ const active=[...voices.values()].filter(v=>!v.preview && !v.released && (mode!=='drums'||t-v.time<.12))
  const match=targets.length===1 ? notes.some(p=>p.s===st&&p.f===fret)
    : active.length===targets.length && targets.every(p=>active.some(v=>v.s===p.s&&v.f===p.f))
  if(match){
@@ -365,7 +381,7 @@ function track(hands){
    pose.tx+=(tx-pose.tx)*k;pose.ty+=(ty-pose.ty)*k
    pose.angle+=(ang-pose.angle)*k;pose.scale+=(sc-pose.scale)*k
    pose.active=true;pose.lastTwo=nowMs
- }else if(pose.active&&nowMs-pose.lastTwo>450)pose.active=false
+ }else if(pose.active&&nowMs-pose.lastTwo>2500)pose.active=false
  tracks=gestures(hands,tracks,nowMs,locate,(finger,pos)=>{
    if($('air').checked)playNotes(finger,[pos])
  },release)
@@ -377,7 +393,7 @@ function track(hands){
    const mx=(h[4].x+h[8].x)/2, my=(h[4].y+h[8].y)/2
    const sx=(1-mx)*1120, sy=my*630
    const p=new DOMPoint(sx,sy).matrixTransform(inv)
-   if(p.x>=90&&p.x<=400){
+   if(p.x>=40&&p.x<=420){
      const prevY=strumTracks.get(idx)
      if(prevY!==undefined){
        for(let s=0;s<6;s++){
@@ -440,7 +456,15 @@ function drawKit(time){
    const [x,y]=kitPosition(mode,s)
    const target=targets.find(p=>p.s===s), voice=voices.get(s)
    const color=voice?'#e6fff4':target?'#00ff9d':'rgba(0,255,157,.48)'
-   if(mode==='drums'){
+   if(!kit){
+   const mx=(a[4][0]+a[8][0])/2, my=(a[4][1]+a[8][1])/2
+   const lp=new DOMPoint(mx,my).matrixTransform(world().inverse())
+   if(lp.x>=40&&lp.x<=420){
+    ctx.beginPath();ctx.moveTo(mx-9,my-9);ctx.lineTo(mx+10,my-5);ctx.lineTo(mx-1,my+13);ctx.closePath()
+    ctx.fillStyle='#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+   }
+  }
+  if(mode==='drums'){
      ctx.save()
      ctx.shadowColor='#00ff9d';ctx.shadowBlur=voice?26:target?18:8
      dot(x,y,98,voice?'rgba(0,255,157,.32)':target?'rgba(0,255,157,.16)':'rgba(4,16,11,.78)')
@@ -638,6 +662,14 @@ function draw(time){
    dot(...p,bent?7.5:tip?5.5:j===4?5:2.8,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
    if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?11:8,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2:1.2;ctx.stroke()}
   })
+  if(!kit){
+   const mx=(a[4][0]+a[8][0])/2, my=(a[4][1]+a[8][1])/2
+   const lp=new DOMPoint(mx,my).matrixTransform(world().inverse())
+   if(lp.x>=40&&lp.x<=420){
+    ctx.beginPath();ctx.moveTo(mx-9,my-9);ctx.lineTo(mx+10,my-5);ctx.lineTo(mx-1,my+13);ctx.closePath()
+    ctx.fillStyle='#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+   }
+  }
   if(mode==='drums'){
    const {base:sb,grip:sg,tip:stTip}=drumstickOf(hand)
    const tr=stickTrails.get(idx)||[]
