@@ -1,0 +1,66 @@
+const http = require('node:http')
+const fs = require('node:fs')
+const path = require('node:path')
+const { spawn } = require('node:child_process')
+
+const root = path.join(__dirname, 'www')
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.tflite': 'application/octet-stream',
+  '.binarypb': 'application/octet-stream',
+  '.data': 'application/octet-stream',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png'
+}
+
+const server = http.createServer((req, res) => {
+  const addr = `127.0.0.1:${server.address().port}`
+  if (req.headers.host !== addr || req.method !== 'GET') {
+    res.writeHead(403)
+    res.end('Forbidden')
+    return
+  }
+  const reqPath = decodeURIComponent((req.url || '/').split('?')[0])
+  const rel = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '')
+  const filePath = path.resolve(root, rel)
+  if (!filePath.startsWith(root + path.sep) && filePath !== root) {
+    res.writeHead(403)
+    res.end('Forbidden')
+    return
+  }
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(404)
+      res.end('Not found')
+      return
+    }
+    res.writeHead(200, {
+      'Content-Type': types[path.extname(filePath)] || 'application/octet-stream',
+      'X-Frame-Options': 'DENY'
+    })
+    res.end(data)
+  })
+})
+
+server.listen(0, '127.0.0.1', () => {
+  const url = `http://127.0.0.1:${server.address().port}/`
+  console.log('SANAL GITAR | Gitar Atolyesi', url)
+  if (!fs.existsSync(path.join(root, 'mp', 'hands.js'))) {
+    console.log('Uyari: www/mp/hands.js bulunamadi. Kamera el takibi icin MediaPipe dosyalarini acin.')
+  }
+  console.log('Bu pencereyi ders boyunca acik tut. Cikmak icin Ctrl+C veya pencereyi kapat.')
+  if (process.argv.includes('--server-only')) return
+  const edgePaths = ['ProgramFiles(x86)', 'ProgramFiles', 'LOCALAPPDATA']
+    .map(k => process.env[k])
+    .filter(Boolean)
+    .map(base => path.join(base, 'Microsoft', 'Edge', 'Application', 'msedge.exe'))
+    .filter(p => fs.existsSync(p))
+  if (edgePaths.length) {
+    spawn(edgePaths[0], ['--app=' + url], { detached: true, stdio: 'ignore' }).unref()
+  } else {
+    spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref()
+  }
+})

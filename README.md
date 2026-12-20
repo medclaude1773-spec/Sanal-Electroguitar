@@ -4,6 +4,8 @@ Windows 11 x64 için kamera destekli gitar alıştırmaları. Parmak konumu, san
 ## Kullanım
 Sanal-Gitar.exe dosyasını açın. Konsol penceresini açık bırakın. Kamerayı açın. Elime hizala ile hedef telin yüksekliğini ayarlayın. İşaret parmağınızı hedefe getirip başparmağınızla birleştirin, ardından açın. Alternatif olarak fareyle tıklayın. Sesli anlat düğmesi sistemdeki Türkçe konuşma desteğini kullanır. Sesler sentezlenir. Kamera ve mikrofon verileri cihazda işlenir.
 
+> **Go kurulu değilse veya Windows Uygulama Denetimi (Smart App Control) imzasız `.exe` dosyasını engelliyorsa:** MediaPipe dosyalarını `www/mp` altına açtıktan sonra proje dizininde `node serve.cjs` çalıştırarak uygulamayı doğrudan Edge ile açabilirsiniz.
+
 ## Kaynaktan derleme
 Go 1.23 x64 ve Node.js 20+ ile Windows PowerShell üzerinde proje dizininde çalıştırın.
 
