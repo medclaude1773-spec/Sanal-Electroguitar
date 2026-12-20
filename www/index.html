@@ -436,29 +436,8 @@ function track(hands){
     return
    }
    pose.gripping=false;pose.prevGrabAng=null
-   const targetAngle=clamp(Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI,-45,45)
-   const targetScale=clamp(Math.hypot(right.x-left.x,right.y-left.y)/500,.65,1.18)
-   if(!pose.active){
-     pose.angle=targetAngle;pose.scale=targetScale
-   }else if(nowMs-lastStrumTime>180){
-     pose.angle+=(targetAngle-pose.angle)*.14
-     pose.scale+=(targetScale-pose.scale)*.14
-   }
-   const rad=pose.angle*Math.PI/180, sc=pose.scale
-   const tx=neck.x-sign*225*sc*Math.cos(rad)
-   const ty=neck.y-sign*225*sc*Math.sin(rad)
-   const k=pose.active?.18:1
-   const margin=535*sc
-   pose.tx+=(clamp(tx,margin,1120-margin)-pose.tx)*k
-   pose.ty+=(clamp(ty,288,350)-pose.ty)*k
-   pose.handShift=ty-clamp(ty,288,350)
-   pose.active=true;pose.lastTwo=nowMs
- }else if(pose.active&&nowMs-pose.lastTwo>2500)pose.active=false
- // Apply the same screen correction to fingertips, pick and drawn hands.
- if(!kit&&pose.active&&pose.handShift){
-   hands=hands.map(h=>h.map(p=>({...p,y:p.y-pose.handShift/630})))
-   points=hands
- }
+   pose.handShift=0
+ }else{pose.gripping=false;pose.prevGrabAng=null;pose.handShift=0}
  tracks=gestures(hands,tracks,nowMs,locateHand,(finger,pos)=>{
    if($('air').checked)playNotes(finger,[pos])
  },release)
