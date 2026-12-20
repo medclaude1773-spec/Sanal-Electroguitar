@@ -516,10 +516,10 @@ function track(hands,worldHands=[]){
        stickTrails.set(key,[tip])
        return
      }
-     const dy=prev?tip[1]-prev.y:0, accel=dy-(prev?.vy||0)
+     const dx=prev?Math.abs(tip[0]-prev.x):0, dy=prev?tip[1]-prev.y:0, accel=dy-(prev?.vy||0)
      let lastHit=prev?.lastHit||0, armed=prev?prev.armed:true
      if(dy<-2||nowMs-lastHit>240)armed=true
-     if(hit&&armed&&nowMs-lastHit>130&&(dy>16||(dy>12&&accel>8))){
+     if(hit&&armed&&nowMs-lastHit>130&&dy>dx*1.45&&(dy>18||(dy>14&&accel>9))){
        const vel=Math.max(.4,Math.min(1.25,dy/30))
        const hits=[hit]
        if(autoKick&&hit.s!==0&&targets.some(t=>t.s===0))hits.push({s:0,f:0})
