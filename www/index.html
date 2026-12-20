@@ -15,7 +15,7 @@ b:before{content:'≋ ';color:#00ff9d}
 button,select,a{font:inherit;background:rgba(4,16,11,.88);border:1px solid rgba(0,255,157,.35);color:#e6fff4;border-radius:10px;padding:8px 13px;cursor:pointer;text-decoration:none;transition:border-color .15s,box-shadow .15s,background .15s}
 button:hover,select:hover,a:hover{border-color:#00ff9d;box-shadow:0 0 14px rgba(0,255,157,.3)}
 .hot,button.on{background:#00ff9d;color:#03150d;border-color:#5bffbe;font-weight:700;box-shadow:0 0 16px rgba(0,255,157,.45)}
-#status{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:20;margin:0;background:rgba(2,10,7,.76);backdrop-filter:blur(8px);border:1px solid rgba(0,255,157,.26);border-radius:999px;padding:7px 16px;font-size:13px;color:#8effd0;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#status{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:20;margin:0;background:rgba(2,10,7,.82);backdrop-filter:blur(8px);border:1px solid rgba(0,255,157,.26);border-radius:16px;padding:7px 16px;font-size:13px;color:#8effd0;white-space:normal;text-align:center;max-width:92vw;pointer-events:none}
 #drawer{position:fixed;top:68px;right:14px;bottom:14px;width:345px;max-width:calc(100vw - 28px);z-index:25;overflow-y:auto;background:rgba(3,12,9,.92);backdrop-filter:blur(14px);border:1px solid rgba(0,255,157,.3);border-radius:18px;padding:16px;box-shadow:0 0 34px rgba(0,255,157,.16);display:none;flex-direction:column;gap:11px}
 body.panel-open #drawer{display:flex}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -339,11 +339,12 @@ if(window.speechSynthesis){
 }
 $('say').onclick=()=>{
  stop()
- if(!window.speechSynthesis){$('status').textContent='Yazılı anlatımı kullan.';return}
+ const text=(targets.length>1?$('note').textContent+'. '+targets.map(describe).join('. ').replaceAll('♯',' diyez ')+'. ':'')+$('coach').textContent
+ $('status').textContent='🔊 '+text
+ if(!window.speechSynthesis)return
  const all=cachedVoices.length?cachedVoices:speechSynthesis.getVoices()
  const trVoices=all.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('tr'))
  const voice=trVoices.find(v=>/natural|online/i.test(v.name))||trVoices[0]||all[0]
- const text=(targets.length>1?$('note').textContent+'. '+targets.map(describe).join('. ').replaceAll('♯',' diyez ')+'. ':'')+$('coach').textContent
  speechSynthesis.cancel()
  speechSynthesis.resume()
  const u=new SpeechSynthesisUtterance(text)
@@ -352,9 +353,7 @@ $('say').onclick=()=>{
  u.lang=voice?.lang||'tr-TR'
  u.volume=1
  u.rate=.95
- u.onstart=()=>{$('status').textContent='Sesli anlatım okunuyor…'}
- u.onend=()=>{$('status').textContent='Sesli anlatım tamamlandı.'}
- u.onerror=()=>$('status').textContent='Türkçe ses kullanılamadı. Yazılı adımları izle.'
+ u.onerror=()=>{$('status').textContent='Yazılı anlatım: '+text}
  setTimeout(()=>speechSynthesis.speak(u),60)
 }
 $('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve elini göster.';return}
