@@ -587,12 +587,12 @@ function draw(time){
   ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=16
   ctx.beginPath()
   for(const [k,i] of [0,1,2,5,9,13,17].entries()){if(!k)ctx.moveTo(...a[i]);else ctx.lineTo(...a[i])}
-  ctx.closePath();ctx.fillStyle='rgba(0,255,157,.18)';ctx.strokeStyle='rgba(0,255,157,.85)';ctx.lineWidth=2.5;ctx.fill();ctx.stroke()
+  ctx.closePath();ctx.fillStyle='rgba(0,255,157,.18)';ctx.strokeStyle='rgba(0,255,157,.85)';ctx.lineWidth=1.6;ctx.fill();ctx.stroke()
   ctx.lineCap='round'
   for(const chain of [[0,1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]]){
    chain.slice(1).forEach((k,m)=>{
-    const w=11-m*2.2
-    line(...a[chain[m]],...a[k],'rgba(0,255,157,.42)',w+4)
+    const w=6.2-m*1.15
+    line(...a[chain[m]],...a[k],'rgba(0,255,157,.42)',w+2.5)
     line(...a[chain[m]],...a[k],'#5bffbe',w*.55)
    })
   }
@@ -606,8 +606,8 @@ function draw(time){
     const reach=d2(0,j)/Math.max(1,d2(0,j-3))
     bent=ext<.74||reach<1.38
    }
-   dot(...p,bent?13:tip?9:j===4?8:4.5,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
-   if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?20:14,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2.5:1.6;ctx.stroke()}
+   dot(...p,bent?7.5:tip?5.5:j===4?5:2.8,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
+   if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?11:8,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2:1.2;ctx.stroke()}
   })
   if(mode==='drums'){
    const {base:sb,grip:sg,tip:stTip}=drumstickOf(hand)
@@ -623,9 +623,10 @@ function draw(time){
 }
 requestAnimationFrame(draw)
 function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;points=[];resetHands();$('cam').textContent='Kamerayı aç';$('cam').classList.remove('on')}
+function scaleHand(h,k=.52){const cx=h[9].x,cy=h[9].y;return h.map(p=>({x:cx+(p.x-cx)*k,y:cy+(p.y-cy)*k,z:p.z}))}
 $('cam').onclick=async()=>{if(stream){off();$('status').textContent='Kamera kapalı.';return}
 try{ac??=new AudioContext();await ac.resume();stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:false});v.srcObject=stream;await v.play();$('cam').textContent='Kamerayı kapat';$('cam').classList.add('on');$('status').textContent='El takibi başlatılıyor…'
-if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=r.multiHandLandmarks||[];track(points);if($('status').textContent.startsWith('El takibi'))$('status').textContent=points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya telleri tara).':'El takibi açık · Ellerini kameraya göster.'}})}
+if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=(r.multiHandLandmarks||[]).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points);if($('status').textContent.startsWith('El takibi'))$('status').textContent=points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya telleri tara).':'El takibi açık · Ellerini kameraya göster.'}})}
 let current=stream;while(stream===current){await model.send({image:v});if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık · Ellerini kameraya göster.';await new Promise(r=>setTimeout(r,35))}
 }catch(e){$('status').textContent=stream?'El takibi başlatılamadı. Kamera ve fareyle devam edebilirsin.':'Kamera açılamadı. Windows ve tarayıcı kamera izinlerini kontrol et.';console.error(e)}}
 navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!stream)$('cam').click()}).catch(()=>{})
