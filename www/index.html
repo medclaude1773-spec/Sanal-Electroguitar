@@ -209,15 +209,7 @@ function playNotes(owner,notes,preview=false){
    mute(s)
    const g=ac.createGain()
    let o
-   if(!kit){
-   const mx=(a[4][0]+a[8][0])/2, my=(a[4][1]+a[8][1])/2
-   const lp=new DOMPoint(mx,my).matrixTransform(world().inverse())
-   if(lp.x>=40&&lp.x<=420){
-    ctx.beginPath();ctx.moveTo(mx-9,my-9);ctx.lineTo(mx+10,my-5);ctx.lineTo(mx-1,my+13);ctx.closePath()
-    ctx.fillStyle='#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
-   }
-  }
-  if(mode==='drums'){
+   if(mode==='drums'){
      o=ac.createBufferSource()
      o.buffer=drumBuffer(ac,s)
      g.gain.value=.85
