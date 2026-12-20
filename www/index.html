@@ -444,14 +444,16 @@ function track(hands,worldHands=[]){
    if(!$('air').checked){stickState.clear();stickTrails.clear();return}
    hands.forEach((h,idx)=>{
      const {tip}=drumstickOf(h), hit=locate(tip[0],tip[1]), prev=stickState.get(idx)
-     const dy=prev?tip[1]-prev.y:0
-     let lastHit=prev?.lastHit||0
-     if(hit&&(prev?.pad!==hit.s||(dy>14&&nowMs-lastHit>160))){
-       playNotes('stick'+idx+hit.s,[hit])
-       strumSparks.push({x:tip[0],y:tip[1],t:nowMs})
-       lastHit=nowMs
+     const dy=prev?tip[1]-prev.y:0, accel=dy-(prev?.vy||0)
+     let lastHit=prev?.lastHit||0, armed=prev?prev.armed:true
+     if(dy<-3||nowMs-lastHit>280)armed=true
+     if(hit&&armed&&nowMs-lastHit>140&&(dy>20||(dy>15&&accel>10))){
+       const vel=Math.max(.4,Math.min(1.25,dy/34))
+       playNotes('stick'+idx+hit.s,[hit],false,vel)
+       strumSparks.push({x:tip[0],y:tip[1],t:nowMs,r:4+7*vel})
+       lastHit=nowMs;armed=false
      }
-     stickState.set(idx,{y:tip[1],pad:hit?.s,lastHit})
+     stickState.set(idx,{y:tip[1],vy:dy,armed,lastHit})
      const tr=stickTrails.get(idx)||[];tr.push(tip);if(tr.length>5)tr.shift();stickTrails.set(idx,tr)
    })
    for(const k of stickState.keys())if(k>=hands.length){stickState.delete(k);stickTrails.delete(k)}
