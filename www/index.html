@@ -428,7 +428,7 @@ function drumstickOf(h){
 }
 function isRightHand(idx,h){
  const lbl=handLabels[idx]
- if(lbl)return lbl==='Left'
+ if(lbl)return lbl==='Right'
  return (1-h[9].x)>=.5
 }
 function isGripping(h,wh){
@@ -490,7 +490,7 @@ function track(hands,worldHands=[]){
  let rightPick=null
  if(useLabels){
   hands.forEach((h,i)=>{
-   if(isRightHand(i,h)){const p=pickPoint(h);if(p.x>=20&&p.x<=460)rightPick=p}
+   if(isRightHand(i,h))rightPick=pickPoint(h)
    else{fretHands.push(h);fretWorld.push(worldHands[i])}
   })
  }else{
