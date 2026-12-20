@@ -67,4 +67,33 @@ function drumHits(db,rate){
   }
   return peaks.flatMap((v,i)=>v>-55&&v>=Math.max(...peaks)-18?[i]:[])
 }
-if(typeof module!=='undefined')module.exports={kits,kitHit,kitPosition,drumHits,drumBuffer}
+function guitarBuffer(ac,freq,duration=2.2){
+  const len=Math.ceil(ac.sampleRate*duration)
+  const buffer=ac.createBuffer(1,len,ac.sampleRate)
+  const data=buffer.getChannelData(0)
+  const n=Math.max(2,Math.round(ac.sampleRate/freq))
+  const ring=new Float32Array(n)
+  let sum=0
+  for(let i=0;i<n;i++){
+    const prev=i?ring[i-1]:0
+    ring[i]=.65*(Math.random()*2-1)+.35*prev
+    sum+=ring[i]
+  }
+  const mean=sum/n
+  for(let i=0;i<n;i++)ring[i]-=mean
+  let p=0, peak=0
+  for(let i=0;i<len;i++){
+    const s=ring[p]
+    data[i]=s
+    if(Math.abs(s)>peak)peak=Math.abs(s)
+    const next=(p+1)%n
+    ring[p]=.9965*.5*(ring[p]+ring[next])
+    p=next
+  }
+  if(peak>0){
+    const gain=Math.min(.95,.95/peak)
+    for(let i=0;i<len;i++)data[i]*=gain
+  }
+  return buffer
+}
+if(typeof module!=='undefined')module.exports={kits,kitHit,kitPosition,drumHits,drumBuffer,guitarBuffer}

@@ -38,6 +38,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
     <button id=cam>Kamerayı aç</button>
     <button id=mic>Mikrofonu aç</button>
     <button id=soundBtn class=hot>🔊 Sesi Aç / Test</button>
+    <button id=lockHands class=on title="İki elinle gitarı tut">🎸 Ellere Kilitle</button>
     <button id=hudSay>🔊 Anlat</button>
     <label style="display:flex;align-items:center;gap:6px;font-size:13px">↻ <input id=hudAngle type=range min=-180 max=180 value=-4 style="width:92px"><span id=angleVal>-4°</span></label>
     <button id=flipBtn title="Gitarı yatay çevir">⇄</button>
@@ -90,6 +91,7 @@ $('hudAngle').oninput=e=>setAngle(e.target.value)
 $('angle').oninput=e=>setAngle(e.target.value)
 $('flipBtn').onclick=()=>{$('rev').checked=!$('rev').checked;$('flipBtn').classList.toggle('on',$('rev').checked)}
 $('rev').onchange=()=>$('flipBtn').classList.toggle('on',$('rev').checked)
+$('lockHands').onclick=()=>{$('lockHands').classList.toggle('on');if(!$('lockHands').classList.contains('on'))pose.active=false}
 function unlockAudio(){
  ac??=new AudioContext()
  if(ac.state==='suspended')ac.resume().then(syncSoundBtn).catch(()=>{})
@@ -209,6 +211,18 @@ function playNotes(owner,notes,preview=false){
      o.start(t)
      continue
    }
+   if(!kit){
+     o=ac.createBufferSource()
+     o.buffer=guitarBuffer(ac,hz(base[s]+f),preview?1.3:2.4)
+     g.gain.setValueAtTime(0,t)
+     g.gain.linearRampToValueAtTime(.85,t+.006)
+     g.gain.exponentialRampToValueAtTime(.32,t+(preview?1.2:2.2))
+     o.connect(g).connect(master)
+     voices.set(s,{s,f,o,g,owners:new Set([owner]),camera:typeof owner==='object',preview})
+     o.onended=()=>{if(voices.get(s)?.o===o){voices.delete(s);report()}}
+     o.start(t)
+     continue
+   }
    o=ac.createOscillator()
    o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(9),new Float32Array(kit?.wave??[0,1,.65,.42,.28,.22,.14,.09,.05])))
    o.frequency.value=hz(base[s]+f)
@@ -275,7 +289,10 @@ onkeyup=e=>release(e.code)
 onblur=clearStrings
 $('keyFret').onchange=e=>e.target.blur()
 step(0,false)
-const X=f=>930-70*f,Y=s=>-22.5+s*9,world=()=>new DOMMatrix().translate(560,6.3*$('height').value).rotate(+$('angle').value).scale($('rev').checked?-1:1,1).translate(-560,0)
+const pose={active:false,tx:560,ty:327.6,angle:-4,scale:1,lastTwo:0}
+const X=f=>930-70*f,Y=s=>-22.5+s*9,world=()=>!kit&&pose.active&&$('lockHands').classList.contains('on')
+ ?new DOMMatrix().translate(pose.tx,pose.ty).rotate(pose.angle).scale(pose.scale*($('rev').checked?-1:1),pose.scale).translate(-460,0)
+ :new DOMMatrix().translate(560,6.3*$('height').value).rotate(+$('angle').value).scale($('rev').checked?-1:1,1).translate(-560,0)
 function locate(x,y){let p=new DOMPoint(x,y).matrixTransform(world().inverse());if(kit)return kitHit(mode,p.x,p.y);if(p.y<-58||p.y>58)return;const s=Math.max(0,Math.min(5,Math.round((p.y+22.5)/9))),f=Math.round((930-p.x)/70);if(f<0||f>7)return;return {s,f}}
 function instruct(extra=''){
 let finger=['Tele basmadan çal','İşaret parmağını kullan','Orta parmağını kullan','Yüzük parmağını kullan','Serçe parmağını kullan'][fret]
@@ -337,6 +354,18 @@ function track(hands){
    return
  }
  stickState.clear();stickTrails.clear()
+ if(!kit&&hands.length===2&&$('lockHands').classList.contains('on')){
+   const c0=[(1-hands[0][9].x)*1120,hands[0][9].y*630]
+   const c1=[(1-hands[1][9].x)*1120,hands[1][9].y*630]
+   const [left,right]=c0[0]<=c1[0]?[c0,c1]:[c1,c0]
+   const tx=(left[0]+right[0])/2, ty=(left[1]+right[1])/2
+   const ang=Math.max(-55,Math.min(55,Math.atan2(right[1]-left[1],right[0]-left[0])*180/Math.PI))
+   const sc=Math.max(.65,Math.min(1.25,Math.hypot(right[0]-left[0],right[1]-left[1])/440))
+   const k=pose.active?.24:1
+   pose.tx+=(tx-pose.tx)*k;pose.ty+=(ty-pose.ty)*k
+   pose.angle+=(ang-pose.angle)*k;pose.scale+=(sc-pose.scale)*k
+   pose.active=true;pose.lastTwo=nowMs
+ }else if(pose.active&&nowMs-pose.lastTwo>450)pose.active=false
  tracks=gestures(hands,tracks,nowMs,locate,(finger,pos)=>{
    if($('air').checked)playNotes(finger,[pos])
  },release)
@@ -348,7 +377,7 @@ function track(hands){
    const mx=(h[4].x+h[8].x)/2, my=(h[4].y+h[8].y)/2
    const sx=(1-mx)*1120, sy=my*630
    const p=new DOMPoint(sx,sy).matrixTransform(inv)
-   if(p.x>=115&&p.x<=395){
+   if(p.x>=90&&p.x<=400){
      const prevY=strumTracks.get(idx)
      if(prevY!==undefined){
        for(let s=0;s<6;s++){
@@ -367,7 +396,7 @@ function track(hands){
 }
 function resetHands(){
  for(const track of tracks)for(const finger of Object.values(track.fingers))release(finger)
- tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear()
+ tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear();pose.active=false
 }
 $('air').onchange=resetHands
 $('latch').onchange=clearStrings
@@ -626,7 +655,7 @@ function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=
 function scaleHand(h,k=.52){const cx=h[9].x,cy=h[9].y;return h.map(p=>({x:cx+(p.x-cx)*k,y:cy+(p.y-cy)*k,z:p.z}))}
 $('cam').onclick=async()=>{if(stream){off();$('status').textContent='Kamera kapalı.';return}
 try{ac??=new AudioContext();await ac.resume();stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:false});v.srcObject=stream;await v.play();$('cam').textContent='Kamerayı kapat';$('cam').classList.add('on');$('status').textContent='El takibi başlatılıyor…'
-if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=(r.multiHandLandmarks||[]).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points);if($('status').textContent.startsWith('El takibi'))$('status').textContent=points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya telleri tara).':'El takibi açık · Ellerini kameraya göster.'}})}
+if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=(r.multiHandLandmarks||[]).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points);if($('status').textContent.startsWith('El takibi')||$('status').textContent.startsWith('Ayna')||$('status').textContent.startsWith('🎸'))$('status').textContent=!kit&&pose.active?'🎸 İki el algılandı · Gitar ellerine kilitlendi — bas ve tara!':points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya iki elinle tut).':'El takibi açık · Ellerini kameraya göster.'}})}
 let current=stream;while(stream===current){await model.send({image:v});if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık · Ellerini kameraya göster.';await new Promise(r=>setTimeout(r,35))}
 }catch(e){$('status').textContent=stream?'El takibi başlatılamadı. Kamera ve fareyle devam edebilirsin.':'Kamera açılamadı. Windows ve tarayıcı kamera izinlerini kontrol et.';console.error(e)}}
 navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!stream)$('cam').click()}).catch(()=>{})

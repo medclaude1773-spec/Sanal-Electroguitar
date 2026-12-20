@@ -78,7 +78,7 @@ test('parmak bükme hareketiyle başparmağa değmeden tetikleme',()=>{
  assert.deepEqual(events,[1,-1])
 })
 
-const {kits,kitHit,kitPosition,drumBuffer,drumHits}=require('./www/instruments')
+const {kits,kitHit,kitPosition,drumBuffer,drumHits,guitarBuffer}=require('./www/instruments')
 for(const [mode,kit] of Object.entries(kits)){
  test(mode+' dersleri çalınabilir alanlara düşer',()=>{
    for(const lesson of kit.lessons)for(const v of lesson.steps){
@@ -117,4 +117,16 @@ test('bateri örnekleri ve eşzamanlı bas davul ile hi-hat',()=>{
  db[3]=-26
  db[300]=-38
  assert.deepEqual(drumHits(db,48000),[0,2])
+})
+test('Karplus-Strong elektro gitar tel sentezi',()=>{
+ const ac={sampleRate:48000,createBuffer(_,size){
+   const data=new Float32Array(size)
+   return {getChannelData:()=>data}
+ }}
+ for(const n of [40,64]){
+   const data=guitarBuffer(ac,hz(n),1.2).getChannelData(0)
+   assert.ok(data.length>40000)
+   assert.ok(data.every(x=>Math.abs(x)<=1))
+   assert.ok(data.some(x=>Math.abs(x)>.2))
+ }
 })
