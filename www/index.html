@@ -94,7 +94,8 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
 const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['11','12','13','14','14','13','12','11'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
 let index=0,steps,st,fret,ac,timer,stream,model,points=[],worldPoints=[],handLabels=[],loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
 const stringShake=[0,0,0,0,0,0], stringShakeAmp=[4,4,4,4,4,4], drumHitTime=[0,0,0,0,0,0,0,0], strumSparks=[]
-let tracks=[], strumTracks=new Map(), stickState=new Map(), stickTrails=new Map()
+let tracks=[], strumTracks=new Map(), stickState=new Map(), stickTrails=new Map(), harpState=new Map()
+const harpCool=[0,0,0,0,0,0,0,0]
 lessons.push(chords)
 lessons.push(
   ['40','43','45','40','43','46','45','40','43','45','43','40'],
@@ -460,6 +461,32 @@ function track(hands,worldHands=[]){
    return
  }
  stickState.clear();stickTrails.clear()
+ if(mode==='harp'){
+   tracks=[];strumTracks.clear()
+   if(!$('air').checked){harpState.clear();return}
+   hands.forEach((h,idx)=>{
+     const p=new DOMPoint((1-h[8].x)*1120,h[8].y*630).matrixTransform(world().inverse())
+     const prev=harpState.get(idx)
+     if(prev&&nowMs-prev.t<300&&Math.abs(p.y)<=195&&Math.abs(p.x-prev.x)>3){
+       for(let s=0;s<8;s++){
+         const cx=kitPosition('harp',s)[0]
+         if(((prev.x<cx&&p.x>=cx)||(prev.x>cx&&p.x<=cx))&&nowMs-harpCool[s]>130){
+           harpCool[s]=nowMs
+           const vel=Math.max(.45,Math.min(1.15,Math.abs(p.x-prev.x)/28))
+           const own='harp'+idx+s
+           playNotes(own,[{s,f:0}],false,vel)
+           setTimeout(()=>release(own),550)
+           const sp=world().transformPoint(new DOMPoint(cx,p.y))
+           strumSparks.push({x:sp.x,y:sp.y,t:nowMs,r:4+6*vel})
+         }
+       }
+     }
+     harpState.set(idx,{x:p.x,y:p.y,t:nowMs})
+   })
+   for(const k of harpState.keys())if(k>=hands.length)harpState.delete(k)
+   return
+ }
+ harpState.clear()
  if(!kit&&hands.length===2&&$('lockHands').classList.contains('on')){
    const palms=hands.map(h=>({x:(1-h[9].x)*1120,y:h[9].y*630})).sort((a,b)=>a.x-b.x)
    const [left,right]=palms, reversed=$('rev').checked
@@ -487,7 +514,7 @@ function track(hands,worldHands=[]){
    pose.gripping=false;pose.prevGrabAng=null
    pose.handShift=0
  }else{pose.gripping=false;pose.prevGrabAng=null;pose.handShift=0}
- const useLabels=handLabels.length===hands.length && hands.length>0
+ const useLabels=!kit&&handLabels.length===hands.length && hands.length>0
  const fretHands=[], fretWorld=[]
  let rightPick=null
  if(useLabels){
@@ -554,7 +581,7 @@ function stroke(id,p,frets=new Map(),unbent=new Set()){
 }
 function resetHands(){
  for(const track of tracks)for(const finger of Object.values(track.fingers))release(finger)
- tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear();pose.active=false
+ tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear();harpState.clear();pose.active=false
 }
 $('air').onchange=resetHands
 $('latch').onchange=clearStrings
