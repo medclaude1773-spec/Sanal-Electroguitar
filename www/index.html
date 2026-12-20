@@ -37,6 +37,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
   <div class=hud-group>
     <button id=cam>Kamerayı aç</button>
     <button id=mic>Mikrofonu aç</button>
+    <button id=soundBtn class=hot>🔊 Sesi Aç / Test</button>
     <button id=hudSay>🔊 Anlat</button>
     <button id=panelBtn>Dersler / Ayarlar</button>
   </div>
@@ -59,7 +60,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
   <label>Tempo <input id=bpm type=range min=35 max=140 value=60> <span id=tempo>60</span> BPM</label>
   <p id=hint></p>
   <hr>
-  <div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=55></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-5></label></div>
+  <div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=52></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-4></label></div>
   <div class=row><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label><label><input id=showCam type=checkbox> Kamera görüntüsü</label></div>
   <div class=row><label>Perde <select id=keyFret><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><input type=checkbox id=latch> Fareyle telleri tut</label><button id=clear>Telleri bırak</button></div>
   <div class=row id=combos></div>
@@ -82,7 +83,18 @@ $('closeDrawer').onclick=()=>{$('panelBtn').click()}
 $('hudSay').onclick=()=>$('say').click()
 function unlockAudio(){
  ac??=new AudioContext()
- if(ac.state==='suspended')ac.resume().catch(()=>{})
+ if(ac.state==='suspended')ac.resume().then(syncSoundBtn).catch(()=>{})
+ syncSoundBtn()
+}
+function syncSoundBtn(){
+ const ok=ac&&ac.state==='running'
+ $('soundBtn').textContent=ok?'🔊 Ses Açık':'🔊 Sesi Aç / Test'
+ $('soundBtn').classList.toggle('hot',!ok)
+}
+$('soundBtn').onclick=()=>{
+ unlockAudio()
+ playNotes('test',[{s:5,f:0},{s:4,f:2},{s:3,f:2}],true)
+ setTimeout(syncSoundBtn,50)
 }
 for(const ev of ['pointerdown','click','keydown'])window.addEventListener(ev,unlockAudio,{passive:true})
 $('instrument').onchange=e=>{
@@ -110,8 +122,8 @@ $('instrument').onchange=e=>{
  $('keyFret').parentElement.hidden=['drums','harp'].includes(mode)
  $('rev').checked=false
  $('rev').parentElement.hidden=!!kit
- $('height').value=kit?50:55
- $('angle').value=kit?0:-5
+ $('height').value=kit?50:52
+ $('angle').value=kit?0:-4
  $('clear').textContent=mode==='drums'?'Sustur':'Telleri bırak'
  $('latch').checked=false
  $('latch').parentElement.hidden=mode==='drums'
@@ -151,19 +163,22 @@ function clearStrings(){for(const s of voices.keys())mute(s);report()}
 $('clear').onclick=clearStrings
 function playNotes(owner,notes,preview=false){
  ac??=new AudioContext()
- if(ac.state==='suspended')ac.resume().catch(()=>{})
- if(ac.state==='suspended'&&stream)$('status').textContent='Sesi etkinleştirmek için ekrana bir kez tıkla.'
+ if(ac.state==='suspended')ac.resume().then(syncSoundBtn).catch(()=>{})
+ syncSoundBtn()
+ if(ac.state==='suspended'&&stream)$('status').textContent='Ses kapalı — üstteki "🔊 Sesi Aç / Test" düğmesine bas.'
  if(!master){
    const drive=ac.createWaveShaper()
-   drive.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i-1024)/280))
+   drive.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i-1024)/220))
    const cab=ac.createBiquadFilter()
    cab.type='lowpass'
-   cab.frequency.value=2600
-   cab.Q.value=1.2
+   cab.frequency.value=3200
+   cab.Q.value=1.0
    const comp=ac.createDynamicsCompressor()
-   comp.threshold.value=-10
-   comp.ratio.value=8
-   drive.connect(cab).connect(comp).connect(ac.destination)
+   comp.threshold.value=-12
+   comp.ratio.value=6
+   const outGain=ac.createGain()
+   outGain.gain.value=1.35
+   drive.connect(cab).connect(comp).connect(outGain).connect(ac.destination)
    master=drive
  }
  const t=ac.currentTime, nowMs=performance.now()
@@ -177,7 +192,7 @@ function playNotes(owner,notes,preview=false){
    if(mode==='drums'){
      o=ac.createBufferSource()
      o.buffer=drumBuffer(ac,s)
-     g.gain.value=.75
+     g.gain.value=.85
      o.connect(g).connect(master)
      voices.set(s,{s,f,o,g,owners:new Set([owner]),time:t,preview})
      o.onended=()=>{if(voices.get(s)?.o===o){voices.delete(s);report()}}
@@ -188,8 +203,8 @@ function playNotes(owner,notes,preview=false){
    o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(9),new Float32Array(kit?.wave??[0,1,.65,.42,.28,.22,.14,.09,.05])))
    o.frequency.value=hz(base[s]+f)
    g.gain.setValueAtTime(0,t)
-   g.gain.linearRampToValueAtTime(.38,t+.008)
-   g.gain.exponentialRampToValueAtTime(.18,t+.8)
+   g.gain.linearRampToValueAtTime(.45,t+.006)
+   g.gain.exponentialRampToValueAtTime(.24,t+.9)
    o.connect(g).connect(master)
    voices.set(s,{s,f,o,g,owners:new Set([owner]),camera:typeof owner==='object',preview})
    o.start(t)
@@ -250,8 +265,8 @@ onkeyup=e=>release(e.code)
 onblur=clearStrings
 $('keyFret').onchange=e=>e.target.blur()
 step(0,false)
-const X=f=>895-90*f,Y=s=>-100+s*40,world=()=>new DOMMatrix().translate(560,6.3*$('height').value).rotate(+$('angle').value).scale($('rev').checked?-1:1,1).translate(-560,0)
-function locate(x,y){let p=new DOMPoint(x,y).matrixTransform(world().inverse()),s=Math.round((p.y+100)/40),f=Math.round((895-p.x)/90);if(kit)return kitHit(mode,p.x,p.y);if(s<0||s>5||f<0||f>7)return;return {s,f}}
+const X=f=>930-70*f,Y=s=>-45+s*18,world=()=>new DOMMatrix().translate(560,6.3*$('height').value).rotate(+$('angle').value).scale($('rev').checked?-1:1,1).translate(-560,0)
+function locate(x,y){let p=new DOMPoint(x,y).matrixTransform(world().inverse());if(kit)return kitHit(mode,p.x,p.y);if(p.y<-75||p.y>75)return;const s=Math.max(0,Math.min(5,Math.round((p.y+45)/18))),f=Math.round((930-p.x)/70);if(f<0||f>7)return;return {s,f}}
 function instruct(extra=''){
 let finger=['Tele basmadan çal','İşaret parmağını kullan','Orta parmağını kullan','Yüzük parmağını kullan','Serçe parmağını kullan'][fret]
 if($('lesson').selectedIndex===2&&st===2)finger='İşaret parmağını kullan'
@@ -323,7 +338,7 @@ function track(hands){
    const mx=(h[4].x+h[8].x)/2, my=(h[4].y+h[8].y)/2
    const sx=(1-mx)*1120, sy=my*630
    const p=new DOMPoint(sx,sy).matrixTransform(inv)
-   if(p.x>=38&&p.x<=235){
+   if(p.x>=115&&p.x<=395){
      const prevY=strumTracks.get(idx)
      if(prevY!==undefined){
        for(let s=0;s<6;s++){
@@ -417,94 +432,99 @@ function drawKit(time){
 }
 function drawStratBody(){
  ctx.save()
- ctx.shadowColor='#00ff9d';ctx.shadowBlur=26
- // 3D metallic dark-obsidian to emerald body gradient
- const bg=ctx.createLinearGradient(15,-175,295,180)
- bg.addColorStop(0,'#0c3323');bg.addColorStop(.45,'#03100a');bg.addColorStop(1,'#09281b')
+ ctx.shadowColor='#00ff9d';ctx.shadowBlur=28
+ // Large sculpted real-proportion Stratocaster body (x=28..465, y=-188..+188)
+ const bg=ctx.createLinearGradient(28,-185,430,185)
+ bg.addColorStop(0,'#0e3c29');bg.addColorStop(.45,'#03110b');bg.addColorStop(1,'#09281b')
  ctx.fillStyle=bg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.6
- // Authentic double-cutaway Stratocaster electric guitar body
  ctx.beginPath()
- ctx.moveTo(222,-112)
- ctx.bezierCurveTo(252,-158,295,-195,318,-178)
- ctx.bezierCurveTo(334,-165,305,-138,258,-132)
- ctx.bezierCurveTo(226,-128,200,-152,162,-162)
- ctx.bezierCurveTo(106,-176,46,-155,24,-96)
- ctx.bezierCurveTo(10,-48,10,54,26,108)
- ctx.bezierCurveTo(48,166,112,188,168,168)
- ctx.bezierCurveTo(205,155,232,126,262,124)
- ctx.bezierCurveTo(295,122,306,154,284,166)
- ctx.bezierCurveTo(260,178,236,136,222,114)
+ ctx.moveTo(405,-60)
+ ctx.bezierCurveTo(432,-95,472,-142,462,-162)
+ ctx.bezierCurveTo(448,-182,402,-144,352,-136)
+ ctx.bezierCurveTo(300,-130,248,-178,175,-185)
+ ctx.bezierCurveTo(95,-192,35,-145,28,-62)
+ ctx.bezierCurveTo(22,0,22,72,38,125)
+ ctx.bezierCurveTo(64,188,155,196,238,174)
+ ctx.bezierCurveTo(300,158,342,118,385,116)
+ ctx.bezierCurveTo(422,114,442,144,424,158)
+ ctx.bezierCurveTo(402,172,374,116,405,60)
  ctx.closePath();ctx.fill();ctx.stroke()
  ctx.shadowBlur=0
  // Strap buttons
- dot(314,-175,4.5,'#5bffbe');dot(16,0,4.5,'#5bffbe')
- // Forearm bevel highlight contour
+ dot(458,-158,4.5,'#5bffbe');dot(26,10,4.5,'#5bffbe')
+ // Forearm bevel contour highlight
  ctx.beginPath()
- ctx.moveTo(206,-96)
- ctx.bezierCurveTo(152,-136,96,-148,54,-104)
- ctx.bezierCurveTo(30,-62,30,66,54,110)
- ctx.bezierCurveTo(96,154,154,142,206,100)
+ ctx.moveTo(278,-148);ctx.bezierCurveTo(175,-174,82,-144,54,-66);ctx.bezierCurveTo(38,-14,42,68,66,118);ctx.bezierCurveTo(106,166,192,164,272,138)
  ctx.strokeStyle='rgba(0,255,157,.32)';ctx.lineWidth=1.4;ctx.stroke()
- // Contoured multi-ply dark-emerald Strat pickguard + mounting screws
+ // Multi-ply contoured Strat pickguard + mounting screws
  ctx.beginPath()
- ctx.moveTo(96,-118);ctx.lineTo(218,-118);ctx.lineTo(218,118);ctx.lineTo(132,134);ctx.bezierCurveTo(86,138,76,62,96,-118)
- ctx.fillStyle='rgba(0,255,157,.07)';ctx.strokeStyle='rgba(0,255,157,.5)';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
- for(const [sx,sy] of [[102,-110],[210,-110],[210,110],[135,126],[90,45],[90,-45]])dot(sx,sy,2,'#8effd0')
+ ctx.moveTo(182,-78);ctx.bezierCurveTo(245,-124,335,-118,405,-68);ctx.lineTo(405,68);ctx.bezierCurveTo(350,118,242,148,175,112);ctx.bezierCurveTo(156,64,156,-42,182,-78)
+ ctx.fillStyle='rgba(0,255,157,.07)';ctx.strokeStyle='rgba(0,255,157,.52)';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+ for(const [sx,sy] of [[190,-70],[295,-106],[394,-60],[394,60],[292,126],[186,104]])dot(sx,sy,2,'#8effd0')
  // Recessed angled output jack plate
- ctx.save();ctx.translate(108,150);ctx.rotate(.32)
+ ctx.save();ctx.translate(225,148);ctx.rotate(.24)
  ctx.fillStyle='#04170f';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.4
  ctx.fillRect(-16,-7,32,14);ctx.strokeRect(-16,-7,32,14);dot(0,0,4,'#5bffbe')
  ctx.restore()
- // Tremolo bridge plate + 6 individual saddles + intonation screws + whammy bar
+ // 6-saddle tremolo bridge aligned tightly to Y(0)..Y(5) (-45..+45) + whammy bar
  ctx.fillStyle='#04180f';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
- ctx.fillRect(46,-112,36,224);ctx.strokeRect(46,-112,36,224)
+ ctx.fillRect(114,-56,40,112);ctx.strokeRect(114,-56,40,112)
  for(let s=0;s<6;s++){
-  ctx.fillStyle='#0a2c1d';ctx.strokeStyle='#5bffbe';ctx.lineWidth=1.1
-  ctx.fillRect(54,Y(s)-6,22,12);ctx.strokeRect(54,Y(s)-6,22,12)
-  dot(50,Y(s),2,'#8effd0')
+  ctx.fillStyle='#0a2c1d';ctx.strokeStyle='#5bffbe';ctx.lineWidth=1
+  ctx.fillRect(122,Y(s)-5,24,10);ctx.strokeRect(122,Y(s)-5,24,10)
+  dot(118,Y(s),1.8,'#8effd0')
  }
- line(58,106,108,144,'#00ff9d',3.2);line(108,144,132,154,'#b8ffe6',3.6);dot(134,155,5,'#ffffff')
- // Two humbucker pickups with outer rings, dual bobbins, and 12 pole pieces
- for(const x of [104,160]){
-  ctx.fillStyle='#03140c';ctx.strokeStyle='rgba(0,255,157,.65)';ctx.lineWidth=1.6
-  ctx.fillRect(x-3,-116,42,232);ctx.strokeRect(x-3,-116,42,232)
-  ctx.fillStyle='#051e13';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.4
-  ctx.fillRect(x,-110,16,220);ctx.strokeRect(x,-110,16,220)
-  ctx.fillRect(x+20,-110,16,220);ctx.strokeRect(x+20,-110,16,220)
-  for(let s=0;s<6;s++){dot(x+8,Y(s),3,'#8effd0');dot(x+28,Y(s),3,'#8effd0')}
+ line(128,54,196,112,'#00ff9d',3);line(196,112,226,124,'#b8ffe6',3.5);dot(228,125,4.8,'#ffffff')
+ // Three proportional pickups: Bridge Humbucker, Middle Single-Coil, Neck Humbucker
+ for(const [px,pw,isHum] of [[186,32,true],[258,18,false],[324,32,true]]){
+  ctx.fillStyle='#03140c';ctx.strokeStyle='rgba(0,255,157,.68)';ctx.lineWidth=1.5
+  ctx.fillRect(px-3,-55,pw+6,110);ctx.strokeRect(px-3,-55,pw+6,110)
+  if(isHum){
+   ctx.fillStyle='#051e13';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.2
+   ctx.fillRect(px,-51,14,102);ctx.strokeRect(px,-51,14,102)
+   ctx.fillRect(px+18,-51,14,102);ctx.strokeRect(px+18,-51,14,102)
+   for(let s=0;s<6;s++){dot(px+7,Y(s),2.3,'#8effd0');dot(px+25,Y(s),2.3,'#8effd0')}
+  }else{
+   ctx.fillStyle='#051e13';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.2
+   ctx.fillRect(px,-51,pw,102);ctx.strokeRect(px,-51,pw,102)
+   for(let s=0;s<6;s++)dot(px+9,Y(s),2.4,'#8effd0')
+  }
  }
- // 5-way blade selector switch & 3 knurled metallic-green knobs
- ctx.fillStyle='#04170f';ctx.fillRect(118,128,38,14);line(122,135,152,143,'#00ff9d',3.5);dot(154,143,5,'#ffffff')
- for(const [kx,ky] of [[182,136],[214,122],[238,102]]){
-  dot(kx,ky,12,'#04180f')
-  ctx.beginPath();ctx.arc(kx,ky,12,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8;ctx.stroke()
-  ctx.beginPath();ctx.arc(kx,ky,7,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.45)';ctx.lineWidth=1;ctx.stroke()
-  line(kx,ky,kx+5,ky-5,'#e6fff4',1.8)
+ // 5-way blade selector switch & 3 knurled control knobs
+ ctx.fillStyle='#04170f';ctx.fillRect(236,88,36,12);line(240,94,268,100,'#00ff9d',3.2);dot(270,100,4.5,'#ffffff')
+ for(const [kx,ky] of [[304,96],[336,82],[364,62]]){
+  dot(kx,ky,11,'#04180f')
+  ctx.beginPath();ctx.arc(kx,ky,11,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.6;ctx.stroke()
+  ctx.beginPath();ctx.arc(kx,ky,6.5,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.45)';ctx.lineWidth=1;ctx.stroke()
+  line(kx,ky,kx+5,ky-4,'#e6fff4',1.6)
  }
- // Contoured electric guitar headstock + 6 tuning posts & peghead keys
- const hg=ctx.createLinearGradient(945,-125,1105,115)
+ // Sleek proportional Stratocaster headstock (x=930..1095, y=-82..+58) + 6 inline tuning pegs
+ const hg=ctx.createLinearGradient(930,-75,1095,58)
  hg.addColorStop(0,'#062015');hg.addColorStop(1,'#020c08')
  ctx.fillStyle=hg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
  ctx.beginPath()
- ctx.moveTo(945,-106)
- ctx.lineTo(1062,-132)
- ctx.quadraticCurveTo(1106,-132,1104,-76)
- ctx.lineTo(1088,82)
- ctx.quadraticCurveTo(1080,118,1044,116)
- ctx.lineTo(945,106)
+ ctx.moveTo(930,-52)
+ ctx.lineTo(1060,-82)
+ ctx.quadraticCurveTo(1096,-80,1092,-38)
+ ctx.lineTo(1078,34)
+ ctx.quadraticCurveTo(1070,58,1040,56)
+ ctx.lineTo(930,52)
  ctx.closePath();ctx.fill();ctx.stroke()
  for(let i=0;i<6;i++){
-  const px=972+i*21, py=-121-i*2.4
-  line(px,py,px,py-16,'#00ff9d',2.6)
-  ctx.fillStyle='#5bffbe';ctx.fillRect(px-6,py-21,12,7)
-  dot(px,py+22,5,'rgba(0,255,157,.4)');dot(px,py+22,2.5,'#e6fff4')
+  const px=954+i*20, py=-66-i*2.8
+  line(px,py,px,py-13,'#00ff9d',2.2)
+  ctx.fillStyle='#5bffbe';ctx.fillRect(px-5,py-18,10,6)
+  dot(px,py+18,4.2,'rgba(0,255,157,.42)');dot(px,py+18,2,'#e6fff4')
  }
- // Dark ebony gradient fretboard with subtle binding
- const fg=ctx.createLinearGradient(218,-122,945,122)
+ // Slim tapered ebony fretboard (x=405..930, height 120px tapering to 104px)
+ const fg=ctx.createLinearGradient(405,-60,930,60)
  fg.addColorStop(0,'#04180f');fg.addColorStop(.5,'#020906');fg.addColorStop(1,'#051d13')
- ctx.fillStyle=fg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
- ctx.fillRect(218,-122,727,244);ctx.strokeRect(218,-122,727,244)
- ctx.strokeStyle='rgba(184,255,230,.35)';ctx.lineWidth=1;ctx.strokeRect(220,-120,723,240)
+ ctx.fillStyle=fg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2
+ ctx.beginPath()
+ ctx.moveTo(405,-60);ctx.lineTo(930,-52);ctx.lineTo(930,52);ctx.lineTo(405,60);ctx.closePath()
+ ctx.fill();ctx.stroke()
+ ctx.strokeStyle='rgba(184,255,230,.32)';ctx.lineWidth=1
+ ctx.beginPath();ctx.moveTo(407,-58);ctx.lineTo(928,-50);ctx.lineTo(928,50);ctx.lineTo(407,58);ctx.closePath();ctx.stroke()
  ctx.restore()
 }
 function draw(time){
@@ -512,7 +532,6 @@ function draw(time){
  ctx.clearRect(0,0,1120,630)
  if(stream&&v.readyState>=2&&$('showCam')?.checked){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore();ctx.fillStyle='rgba(2,10,7,.32)';ctx.fillRect(0,0,1120,630)}
  else{
-  // Pure black & green hologram stage (no raw camera video)
   const sg=ctx.createRadialGradient(560,315,60,560,315,660)
   sg.addColorStop(0,'rgba(0,255,157,.11)');sg.addColorStop(.55,'rgba(0,95,55,.04)');sg.addColorStop(1,'rgba(1,4,3,0)')
   ctx.fillStyle=sg;ctx.fillRect(0,0,1120,630)
@@ -521,19 +540,28 @@ function draw(time){
  }
  ctx.save();ctx.setTransform(world());if(kit)drawKit(time);else{
   drawStratBody()
-  for(let f=0;f<8;f++){let x=X(f);line(x-45,-122,x-45,122,f?'rgba(0,255,157,.48)':'#b8ffe6',f?2.6:7);if([3,5,7].includes(f)){dot(x,0,10,'rgba(0,255,157,.22)');dot(x,0,4.5,'#5bffbe')}ctx.save();ctx.translate(x,-151);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#b8ffe6';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()}
+  for(let f=0;f<8;f++){
+   const x=X(f), fx=x-35, h=52+(930-fx)*8/525
+   line(fx,-h,fx,h,f?'rgba(0,255,157,.52)':'#b8ffe6',f?2.4:6)
+   if([3,5,7].includes(f)){dot(x,0,7,'rgba(0,255,157,.24)');dot(x,0,3,'#5bffbe')}
+   ctx.save();ctx.translate(x,-74);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#b8ffe6';ctx.font='bold 18px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()
+  }
   for(let s=0;s<6;s++){
    let y=Y(s),isT=targets.some(p=>p.s===s),isV=voices.has(s)
-   const age=nowMs-stringShake[s], amp=age<450?(1-age/450)*8*Math.sin(nowMs*.085):0
-   const px=972+s*21, py=-99-s*2.4
-   ctx.save();if(isT||isV){ctx.shadowColor='#00ff9d';ctx.shadowBlur=isV?20:10}
-   ctx.beginPath();ctx.moveTo(64,y);ctx.quadraticCurveTo(525,y+amp,940,y);ctx.lineTo(px,py)
-   ctx.strokeStyle=isV?'#ffffff':isT?'#00ff9d':'rgba(130,245,195,.65)';ctx.lineWidth=(isV?3.2:2)+s*.45;ctx.stroke()
+   const age=nowMs-stringShake[s], amp=age<450?(1-age/450)*6*Math.sin(nowMs*.085):0
+   const px=954+s*20, py=-48-s*2.8
+   ctx.save();if(isT||isV){ctx.shadowColor='#00ff9d';ctx.shadowBlur=isV?18:9}
+   ctx.beginPath();ctx.moveTo(132,y);ctx.quadraticCurveTo(510,y+amp,895,y);ctx.lineTo(px,py)
+   ctx.strokeStyle=isV?'#ffffff':isT?'#00ff9d':'rgba(130,245,195,.68)';ctx.lineWidth=(isV?2.6:1.6)+s*.3;ctx.stroke()
    ctx.restore()
-   ctx.save();ctx.translate(1030,y+7);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle=isT?'#00ff9d':'#9ee6c7';ctx.font='bold 22px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()
+   ctx.save();ctx.translate(1058,y+6);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle=isT?'#00ff9d':'#9ee6c7';ctx.font='bold 17px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()
   }
-  for(const {s:st,f:fret} of targets){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=18;dot(X(fret),Y(st),24+4*Math.sin(time/220),'rgba(0,255,157,.28)');dot(X(fret),Y(st),15,'#00ff9d');dot(X(fret),Y(st),5,'#03150d');ctx.restore()}
-  for(const p of voices.values()){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=22;dot(X(p.f),Y(p.s),11,'#e6fff4');dot(X(p.f),Y(p.s),5,'#00ff9d');ctx.restore()}
+  // Live hover aim rings on fretboard so user sees which note each finger aims at before bending
+  for(const tr of tracks)for(const fg of Object.values(tr.fingers))if(fg.target&&!fg.down){
+   ctx.save();ctx.strokeStyle='#8effd0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(fg.target.f),Y(fg.target.s),13,0,Math.PI*2);ctx.stroke();ctx.restore()
+  }
+  for(const {s:st,f:fret} of targets){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=16;dot(X(fret),Y(st),15+3*Math.sin(time/220),'rgba(0,255,157,.28)');dot(X(fret),Y(st),9.5,'#00ff9d');dot(X(fret),Y(st),3.5,'#03150d');ctx.restore()}
+  for(const p of voices.values()){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=20;dot(X(p.f),Y(p.s),8,'#e6fff4');dot(X(p.f),Y(p.s),3.5,'#00ff9d');ctx.restore()}
  }
  ctx.restore()
  ctx.fillStyle='rgba(0,255,157,.025)';for(let sy=Math.floor((time/25)%8);sy<630;sy+=8)ctx.fillRect(0,sy,1120,1)
@@ -546,13 +574,10 @@ function draw(time){
  }
  points.forEach((hand,idx)=>{
   const a=hand.map(p=>[(1-p.x)*1120,p.y*630])
-  const palm=Math.max(1,Math.hypot(a[0][0]-a[9][0],a[0][1]-a[9][1]))
   ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=16
-  // Volumetric hologram palm silhouette
   ctx.beginPath()
   for(const [k,i] of [0,1,2,5,9,13,17].entries()){if(!k)ctx.moveTo(...a[i]);else ctx.lineTo(...a[i])}
   ctx.closePath();ctx.fillStyle='rgba(0,255,157,.18)';ctx.strokeStyle='rgba(0,255,157,.85)';ctx.lineWidth=2.5;ctx.fill();ctx.stroke()
-  // Tapered finger phalanges
   ctx.lineCap='round'
   for(const chain of [[0,1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]]){
    chain.slice(1).forEach((k,m)=>{
@@ -567,9 +592,9 @@ function draw(time){
    if(tip){
     const d2=(u,w)=>Math.hypot(a[u][0]-a[w][0],a[u][1]-a[w][1])
     const seg=d2(j-3,j-2)+d2(j-2,j)
-    const straight=seg>1?d2(j-3,j)/seg:0
-    const tipDist=d2(0,j)/Math.max(1,d2(0,j-2))
-    bent=straight<.80||tipDist<1.04
+    const ext=seg>1?d2(j-3,j)/seg:0
+    const reach=d2(0,j)/Math.max(1,d2(0,j-3))
+    bent=ext<.74||reach<1.38
    }
    dot(...p,bent?13:tip?9:j===4?8:4.5,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
    if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?20:14,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2.5:1.6;ctx.stroke()}

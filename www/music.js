@@ -72,13 +72,13 @@ function gestures(hands, tracks, now, locate, press, release) {
       const finger=track.fingers[tip]??={}
       const mcp=tip-3, pip=tip-2
       const seg=d(mcp,pip)+d(pip,tip)
-      const straight=seg>1?d(mcp,tip)/seg:0
-      const tipDist=d(0,tip)/Math.max(1,d(0,pip))
-      if(straight>.87 && tipDist>1.12){
+      const ext=seg>1?d(mcp,tip)/seg:0
+      const reach=d(0,tip)/Math.max(1,d(0,mcp))
+      if(ext>.80 && reach>1.50){
         if(finger.down) release(finger)
         finger.down=false
         finger.target=locate((1-h[tip].x)*1120,h[tip].y*630)
-      } else if((straight<.80 || tipDist<1.04) && finger.target && !finger.down){
+      } else if((ext<.74 || reach<1.38) && finger.target && !finger.down){
         finger.down=true
         press(finger,finger.target)
       }
