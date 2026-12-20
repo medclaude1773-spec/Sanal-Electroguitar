@@ -428,7 +428,7 @@ function drumstickOf(h){
 }
 function isRightHand(idx,h){
  const lbl=handLabels[idx]
- if(lbl)return lbl==='Right'
+ if(lbl)return lbl==='Left'
  return (1-h[9].x)>=.5
 }
 function isGripping(h,wh){
