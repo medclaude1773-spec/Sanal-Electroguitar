@@ -18,7 +18,7 @@ async function run(){
     assert.equal(await page.textContent('#note'),'Fa4')
     await page.click('#closeDrawer')
     await page.locator('#board').click({position:await page.locator('#board').evaluate(c=>({
-      x:c.clientWidth*856/1120,y:c.clientHeight*262/630
+      x:c.clientWidth*858/1120,y:c.clientHeight*284/630
     }))})
     await page.click('#panelBtn')
     assert.equal(await page.textContent('#note'),'Fa♯4')
