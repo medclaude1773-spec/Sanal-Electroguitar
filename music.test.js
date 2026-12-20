@@ -41,9 +41,12 @@ chords.forEach(({tab,name},i)=>test(name,()=>{
 test('iki el, sıra değişimi, kısa kayıp, bağımsız bırakma',()=>{
  let tracks=[], events=[]
  function hand(x,closed=[]){
-   const h=Array.from({length:21},()=>({x,y:.3}))
-   h[9].y=.5
-   for(const tip of [8,12])if(!closed.includes(tip))h[tip].y=.5+tip/100
+   const h=Array.from({length:21},()=>({x,y:.2}))
+   h[5]={x,y:.4}; h[9]={x,y:.4}
+   for(const tip of [8,12]){
+     h[tip-2]={x,y:.5}
+     h[tip]={x,y:closed.includes(tip)?.42:.5+tip/100}
+   }
    return h
  }
  function frame(t,...hands){
@@ -64,7 +67,7 @@ test('parmak bükme hareketiyle başparmağa değmeden tetikleme',()=>{
  function bentHand(bent){
    const h=Array.from({length:21},()=>({x:.5,y:.5}))
    h[0]={x:.5,y:.7}; h[9]={x:.5,y:.5}; h[4]={x:.2,y:.6}
-   h[5]={x:.45,y:.5}; h[8]=bent?{x:.45,y:.42}:{x:.45,y:.3}
+   h[5]={x:.45,y:.5}; h[6]={x:.45,y:.4}; h[8]=bent?{x:.45,y:.45}:{x:.45,y:.3}
    return h
  }
  tracks=gestures([bentHand(false)],tracks,0,(x,y)=>({s:0,f:1}),(f,p)=>events.push(p.f),()=>events.push(-1))

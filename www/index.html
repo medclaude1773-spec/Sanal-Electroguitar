@@ -60,11 +60,11 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
   <p id=hint></p>
   <hr>
   <div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=55></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-5></label></div>
-  <div class=row><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label></div>
+  <div class=row><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label><label><input id=showCam type=checkbox> Kamera görüntüsü</label></div>
   <div class=row><label>Perde <select id=keyFret><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><input type=checkbox id=latch> Fareyle telleri tut</label><button id=clear>Telleri bırak</button></div>
   <div class=row id=combos></div>
   <p id=keys>1–6 ile tel çal. A, S, D ile Mi minör, La minör, Re majör dene.</p>
-  <details><summary>Nasıl çalışılır?</summary><p id=help>Üst çizgi ince Mi, alt çizgi kalın Mi. TAB sayıları perdeyi gösterir. 0 açık teldir. Yeşil hedefi takip et.</p><p>Kamerayı açınca kendini ve gitarı ayna yansıması gibi görürsün. Parmağını bükerek veya başparmağınla birleştirerek tele bas, ya da diğer elinle gitar gövdesi üzerinde telleri tara. Görüntü ve ses cihazda işlenir.</p></details>
+  <details><summary>Nasıl çalışılır?</summary><p id=help>Üst çizgi ince Mi, alt çizgi kalın Mi. TAB sayıları perdeyi gösterir. 0 açık teldir. Yeşil hedefi takip et.</p><p>Kamerayı açınca parmağını notanın üzerinde bükerek çal (iki parmağını birleştirmen gerekmez), ya da diğer elinle gitar gövdesi üzerinde telleri tara. Görüntü ve ses cihazda işlenir.</p></details>
 </aside>
 <script src=instruments.js></script><script src=music.js></script><script src=mp/hands.js></script><script>
 const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['11','12','13','14','14','13','12','11'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
@@ -417,9 +417,11 @@ function drawKit(time){
 }
 function drawStratBody(){
  ctx.save()
- ctx.shadowColor='#00ff9d';ctx.shadowBlur=22
- ctx.fillStyle=stream?'rgba(0,255,157,.07)':'rgba(0,255,157,.11)'
- ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.6
+ ctx.shadowColor='#00ff9d';ctx.shadowBlur=26
+ // 3D metallic dark-obsidian to emerald body gradient
+ const bg=ctx.createLinearGradient(15,-175,295,180)
+ bg.addColorStop(0,'#0c3323');bg.addColorStop(.45,'#03100a');bg.addColorStop(1,'#09281b')
+ ctx.fillStyle=bg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.6
  // Authentic double-cutaway Stratocaster electric guitar body
  ctx.beginPath()
  ctx.moveTo(222,-112)
@@ -433,37 +435,56 @@ function drawStratBody(){
  ctx.bezierCurveTo(295,122,306,154,284,166)
  ctx.bezierCurveTo(260,178,236,136,222,114)
  ctx.closePath();ctx.fill();ctx.stroke()
- // Forearm bevel & inner hologram contour
+ ctx.shadowBlur=0
+ // Strap buttons
+ dot(314,-175,4.5,'#5bffbe');dot(16,0,4.5,'#5bffbe')
+ // Forearm bevel highlight contour
  ctx.beginPath()
  ctx.moveTo(206,-96)
  ctx.bezierCurveTo(152,-136,96,-148,54,-104)
  ctx.bezierCurveTo(30,-62,30,66,54,110)
  ctx.bezierCurveTo(96,154,154,142,206,100)
- ctx.strokeStyle='rgba(0,255,157,.28)';ctx.lineWidth=1.2;ctx.stroke()
- // Translucent Strat pickguard outline
+ ctx.strokeStyle='rgba(0,255,157,.32)';ctx.lineWidth=1.4;ctx.stroke()
+ // Contoured multi-ply dark-emerald Strat pickguard + mounting screws
  ctx.beginPath()
- ctx.moveTo(96,-118);ctx.lineTo(218,-118);ctx.lineTo(218,118);ctx.lineTo(132,132);ctx.bezierCurveTo(88,136,78,60,96,-118)
- ctx.fillStyle='rgba(0,255,157,.04)';ctx.strokeStyle='rgba(0,255,157,.38)';ctx.lineWidth=1.3;ctx.fill();ctx.stroke()
- // Tremolo bridge + 6 saddles + whammy bar
- ctx.fillStyle='rgba(2,14,9,.9)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
- ctx.fillRect(48,-110,32,220);ctx.strokeRect(48,-110,32,220)
- for(let s=0;s<6;s++){ctx.fillStyle='#5bffbe';ctx.fillRect(54,Y(s)-4,20,8)}
- line(58,105,120,152,'#00ff9d',3);dot(122,153,5,'#e6fff4')
- // Two humbucker pickups with 12 pole pieces each
- for(const x of [106,162]){
-  ctx.fillStyle='rgba(2,14,9,.9)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
-  ctx.fillRect(x,-112,34,224);ctx.strokeRect(x,-112,34,224)
-  for(let s=0;s<6;s++){dot(x+10,Y(s),3.2,'#5bffbe');dot(x+24,Y(s),3.2,'#5bffbe')}
+ ctx.moveTo(96,-118);ctx.lineTo(218,-118);ctx.lineTo(218,118);ctx.lineTo(132,134);ctx.bezierCurveTo(86,138,76,62,96,-118)
+ ctx.fillStyle='rgba(0,255,157,.07)';ctx.strokeStyle='rgba(0,255,157,.5)';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+ for(const [sx,sy] of [[102,-110],[210,-110],[210,110],[135,126],[90,45],[90,-45]])dot(sx,sy,2,'#8effd0')
+ // Recessed angled output jack plate
+ ctx.save();ctx.translate(108,150);ctx.rotate(.32)
+ ctx.fillStyle='#04170f';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.4
+ ctx.fillRect(-16,-7,32,14);ctx.strokeRect(-16,-7,32,14);dot(0,0,4,'#5bffbe')
+ ctx.restore()
+ // Tremolo bridge plate + 6 individual saddles + intonation screws + whammy bar
+ ctx.fillStyle='#04180f';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
+ ctx.fillRect(46,-112,36,224);ctx.strokeRect(46,-112,36,224)
+ for(let s=0;s<6;s++){
+  ctx.fillStyle='#0a2c1d';ctx.strokeStyle='#5bffbe';ctx.lineWidth=1.1
+  ctx.fillRect(54,Y(s)-6,22,12);ctx.strokeRect(54,Y(s)-6,22,12)
+  dot(50,Y(s),2,'#8effd0')
  }
- // 5-way pickup selector switch & 3 knurled knobs & output jack
- line(122,134,152,142,'#00ff9d',3);dot(154,142,4.5,'#e6fff4')
+ line(58,106,108,144,'#00ff9d',3.2);line(108,144,132,154,'#b8ffe6',3.6);dot(134,155,5,'#ffffff')
+ // Two humbucker pickups with outer rings, dual bobbins, and 12 pole pieces
+ for(const x of [104,160]){
+  ctx.fillStyle='#03140c';ctx.strokeStyle='rgba(0,255,157,.65)';ctx.lineWidth=1.6
+  ctx.fillRect(x-3,-116,42,232);ctx.strokeRect(x-3,-116,42,232)
+  ctx.fillStyle='#051e13';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.4
+  ctx.fillRect(x,-110,16,220);ctx.strokeRect(x,-110,16,220)
+  ctx.fillRect(x+20,-110,16,220);ctx.strokeRect(x+20,-110,16,220)
+  for(let s=0;s<6;s++){dot(x+8,Y(s),3,'#8effd0');dot(x+28,Y(s),3,'#8effd0')}
+ }
+ // 5-way blade selector switch & 3 knurled metallic-green knobs
+ ctx.fillStyle='#04170f';ctx.fillRect(118,128,38,14);line(122,135,152,143,'#00ff9d',3.5);dot(154,143,5,'#ffffff')
  for(const [kx,ky] of [[182,136],[214,122],[238,102]]){
-  dot(kx,ky,11,'rgba(2,14,9,.92)')
-  ctx.beginPath();ctx.arc(kx,ky,11,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.5;ctx.stroke()
-  dot(kx,ky,3.5,'#5bffbe')
+  dot(kx,ky,12,'#04180f')
+  ctx.beginPath();ctx.arc(kx,ky,12,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8;ctx.stroke()
+  ctx.beginPath();ctx.arc(kx,ky,7,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.45)';ctx.lineWidth=1;ctx.stroke()
+  line(kx,ky,kx+5,ky-5,'#e6fff4',1.8)
  }
- // Contoured electric guitar headstock & 6 tuning pegs
- ctx.fillStyle='rgba(0,255,157,.10)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
+ // Contoured electric guitar headstock + 6 tuning posts & peghead keys
+ const hg=ctx.createLinearGradient(945,-125,1105,115)
+ hg.addColorStop(0,'#062015');hg.addColorStop(1,'#020c08')
+ ctx.fillStyle=hg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
  ctx.beginPath()
  ctx.moveTo(945,-106)
  ctx.lineTo(1062,-132)
@@ -474,29 +495,40 @@ function drawStratBody(){
  ctx.closePath();ctx.fill();ctx.stroke()
  for(let i=0;i<6;i++){
   const px=972+i*21, py=-121-i*2.4
-  line(px,py,px,py-15,'#00ff9d',2.4)
-  dot(px,py-17,5.5,'#5bffbe')
-  dot(px,py+20,3.8,'#00ff9d')
+  line(px,py,px,py-16,'#00ff9d',2.6)
+  ctx.fillStyle='#5bffbe';ctx.fillRect(px-6,py-21,12,7)
+  dot(px,py+22,5,'rgba(0,255,157,.4)');dot(px,py+22,2.5,'#e6fff4')
  }
- // Fretboard
- ctx.fillStyle=stream?'rgba(3,18,12,.52)':'rgba(3,16,11,.84)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2
+ // Dark ebony gradient fretboard with subtle binding
+ const fg=ctx.createLinearGradient(218,-122,945,122)
+ fg.addColorStop(0,'#04180f');fg.addColorStop(.5,'#020906');fg.addColorStop(1,'#051d13')
+ ctx.fillStyle=fg;ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
  ctx.fillRect(218,-122,727,244);ctx.strokeRect(218,-122,727,244)
+ ctx.strokeStyle='rgba(184,255,230,.35)';ctx.lineWidth=1;ctx.strokeRect(220,-120,723,240)
  ctx.restore()
 }
 function draw(time){
  const nowMs=performance.now()
  ctx.clearRect(0,0,1120,630)
- if(stream&&v.readyState>=2){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore();ctx.fillStyle='rgba(2,10,7,.26)';ctx.fillRect(0,0,1120,630)}
- else{for(let gx=0;gx<1120;gx+=40)line(gx,0,gx,630,'rgba(0,255,157,.04)',1);for(let gy=0;gy<630;gy+=40)line(0,gy,1120,gy,'rgba(0,255,157,.04)',1)}
+ if(stream&&v.readyState>=2&&$('showCam')?.checked){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore();ctx.fillStyle='rgba(2,10,7,.32)';ctx.fillRect(0,0,1120,630)}
+ else{
+  // Pure black & green hologram stage (no raw camera video)
+  const sg=ctx.createRadialGradient(560,315,60,560,315,660)
+  sg.addColorStop(0,'rgba(0,255,157,.11)');sg.addColorStop(.55,'rgba(0,95,55,.04)');sg.addColorStop(1,'rgba(1,4,3,0)')
+  ctx.fillStyle=sg;ctx.fillRect(0,0,1120,630)
+  for(let gx=0;gx<1120;gx+=40)line(gx,0,gx,630,'rgba(0,255,157,.045)',1)
+  for(let gy=0;gy<630;gy+=40)line(0,gy,1120,gy,'rgba(0,255,157,.045)',1)
+ }
  ctx.save();ctx.setTransform(world());if(kit)drawKit(time);else{
   drawStratBody()
-  for(let f=0;f<8;f++){let x=X(f);line(x-45,-122,x-45,122,f?'rgba(0,255,157,.42)':'#7dffcb',f?2.5:7);if([3,5,7].includes(f)){dot(x,0,9,'rgba(0,255,157,.22)');dot(x,0,4,'#00ff9d')}ctx.save();ctx.translate(x,-151);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#b8ffe6';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()}
+  for(let f=0;f<8;f++){let x=X(f);line(x-45,-122,x-45,122,f?'rgba(0,255,157,.48)':'#b8ffe6',f?2.6:7);if([3,5,7].includes(f)){dot(x,0,10,'rgba(0,255,157,.22)');dot(x,0,4.5,'#5bffbe')}ctx.save();ctx.translate(x,-151);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#b8ffe6';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()}
   for(let s=0;s<6;s++){
    let y=Y(s),isT=targets.some(p=>p.s===s),isV=voices.has(s)
    const age=nowMs-stringShake[s], amp=age<450?(1-age/450)*8*Math.sin(nowMs*.085):0
+   const px=972+s*21, py=-99-s*2.4
    ctx.save();if(isT||isV){ctx.shadowColor='#00ff9d';ctx.shadowBlur=isV?20:10}
-   ctx.beginPath();ctx.moveTo(64,y);ctx.quadraticCurveTo(525,y+amp,990,y)
-   ctx.strokeStyle=isV?'#ffffff':isT?'#00ff9d':'rgba(105,235,180,.58)';ctx.lineWidth=(isV?3.2:2)+s*.5;ctx.stroke()
+   ctx.beginPath();ctx.moveTo(64,y);ctx.quadraticCurveTo(525,y+amp,940,y);ctx.lineTo(px,py)
+   ctx.strokeStyle=isV?'#ffffff':isT?'#00ff9d':'rgba(130,245,195,.65)';ctx.lineWidth=(isV?3.2:2)+s*.45;ctx.stroke()
    ctx.restore()
    ctx.save();ctx.translate(1030,y+7);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle=isT?'#00ff9d':'#9ee6c7';ctx.font='bold 22px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()
   }
@@ -515,19 +547,37 @@ function draw(time){
  points.forEach((hand,idx)=>{
   const a=hand.map(p=>[(1-p.x)*1120,p.y*630])
   const palm=Math.max(1,Math.hypot(a[0][0]-a[9][0],a[0][1]-a[9][1]))
-  ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=14
-  for(let chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]])chain.slice(1).forEach((k,m)=>line(...a[chain[m]],...a[k],'rgba(0,255,157,.85)',3.5))
+  ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=16
+  // Volumetric hologram palm silhouette
+  ctx.beginPath()
+  for(const [k,i] of [0,1,2,5,9,13,17].entries()){if(!k)ctx.moveTo(...a[i]);else ctx.lineTo(...a[i])}
+  ctx.closePath();ctx.fillStyle='rgba(0,255,157,.18)';ctx.strokeStyle='rgba(0,255,157,.85)';ctx.lineWidth=2.5;ctx.fill();ctx.stroke()
+  // Tapered finger phalanges
+  ctx.lineCap='round'
+  for(const chain of [[0,1,2,3,4],[5,6,7,8],[9,10,11,12],[13,14,15,16],[17,18,19,20]]){
+   chain.slice(1).forEach((k,m)=>{
+    const w=11-m*2.2
+    line(...a[chain[m]],...a[k],'rgba(0,255,157,.42)',w+4)
+    line(...a[chain[m]],...a[k],'#5bffbe',w*.55)
+   })
+  }
   a.forEach((p,j)=>{
    const tip=[8,12,16,20].includes(j)
-   const bent=tip&&(Math.hypot(a[j-3][0]-p[0],a[j-3][1]-p[1])/palm<.58||Math.hypot(a[4][0]-p[0],a[4][1]-p[1])/palm<.35)
-   dot(...p,bent?13:tip?10:j===4?9:5,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
-   if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?20:15,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.65)';ctx.lineWidth=bent?2.5:1.6;ctx.stroke()}
+   let bent=false
+   if(tip){
+    const d2=(u,w)=>Math.hypot(a[u][0]-a[w][0],a[u][1]-a[w][1])
+    const seg=d2(j-3,j-2)+d2(j-2,j)
+    const straight=seg>1?d2(j-3,j)/seg:0
+    const tipDist=d2(0,j)/Math.max(1,d2(0,j-2))
+    bent=straight<.80||tipDist<1.04
+   }
+   dot(...p,bent?13:tip?9:j===4?8:4.5,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
+   if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?20:14,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2.5:1.6;ctx.stroke()}
   })
   if(mode==='drums'){
    const {base:sb,grip:sg,tip:stTip}=drumstickOf(hand)
    const tr=stickTrails.get(idx)||[]
    for(let i=1;i<tr.length;i++)line(...tr[i-1],...tr[i],'rgba(0,255,157,'+(i*.14)+')',4)
-   ctx.lineCap='round'
    line(...sb,...sg,'#00ff9d',11);line(...sb,...sg,'#b8ffe6',4)
    line(...sg,...stTip,'#00ff9d',7.5);line(...sg,...stTip,'#e6fff4',2.5)
    dot(...stTip,10,'#00ff9d');dot(...stTip,5,'#ffffff')
