@@ -15,13 +15,14 @@ async function run(){
     page.on('pageerror',e=>errors.push(String(e)))
     await page.goto(url)
     await page.click('#panelBtn')
-    assert.equal(await page.textContent('#note'),'Fa4')
+    assert.equal(await page.textContent('#note'),'Re3')
     await page.click('#closeDrawer')
-    await page.locator('#board').click({position:await page.locator('#board').evaluate(c=>({
-      x:c.clientWidth*858/1120,y:c.clientHeight*284/630
-    }))})
+    await page.locator('#board').click({position:await page.locator('#board').evaluate(c=>{
+      const p=world().transformPoint(new DOMPoint(X(0),Y(3)))
+      return {x:c.clientWidth*p.x/1120,y:c.clientHeight*p.y/630}
+    })})
     await page.click('#panelBtn')
-    assert.equal(await page.textContent('#note'),'Fa♯4')
+    assert.equal(await page.textContent('#note'),'Fa3')
     await page.selectOption('#lesson',{index:3})
     for(const key of ['a','s','d'])await page.keyboard.press(key)
     assert.match(await page.textContent('#coach'),/tamamladın/)
@@ -50,7 +51,7 @@ async function run(){
     }
     await page.click('#mic')
     await page.selectOption('#instrument','guitar')
-    assert.equal(await page.textContent('#note'),'Fa4')
+    assert.equal(await page.textContent('#note'),'Re3')
     assert.deepEqual(errors,[])
     console.log('Windows EXE + Edge OK')
   } finally {await browser.close()}

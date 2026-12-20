@@ -48,6 +48,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
     <button id=soundBtn class=hot>🔊 Sesi Aç / Test</button>
     <span id=meter title="Ses çıkış seviyesi" style="display:inline-block;width:44px;height:10px;border:1px solid rgba(0,255,157,.35);border-radius:6px;overflow:hidden;vertical-align:middle;background:#020c08"><i id=meterBar style="display:block;height:100%;width:0%;background:#00ff9d;transition:width 40ms"></i></span>
     <button id=fitHandBtn title="Gitar boyutunu eline göre oranla">📏 Elime Oranla</button>
+    <button id=tolBtn class=on title="Şarkılarda parmak sapma toleransı">🎯 Tolerans: Rahat</button>
     <button id=autoKickBtn hidden title="Bas davul ayağını otomatik çal">🦶 Oto Ayak</button>
     <button id=flipBtn title="Gitarı yatay çevir">⇄</button>
     <button id=hudSay>🔊 Anlat</button>
@@ -67,11 +68,11 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
   <small id=songLabel>HAZIR ŞARKILAR (TEKRARLAMALI)</small>
   <div class=songs id=songBtns></div>
   <small>TÜM ÇALIŞMALAR & ŞARKILAR</small>
-  <select id=lesson><option>01 · İlk dört perde</option><option>02 · Mi minör riff</option><option>03 · Re majör arpej</option><option>04 · Akorlar</option><option>05 · Smoke on the Water (Riff)</option><option>06 · Seven Nation Army (Riff)</option><option>07 · Nothing Else Matters (Arpej)</option><option>08 · Akdeniz Akşamları</option><option>09 · Caddelerde Rüzgar</option></select>
+  <select id=lesson><option>01 · 🎸 Smoke on the Water (Riff)</option><option>02 · Mi minör riff</option><option>03 · Re majör arpej</option><option>04 · Akorlar</option><option>05 · İlk dört perde</option><option>06 · Seven Nation Army (Riff)</option><option>07 · Nothing Else Matters (Arpej)</option><option>08 · Akdeniz Akşamları</option><option>09 · Caddelerde Rüzgar</option></select>
   <h1 id=note></h1>
   <p id=coach aria-live=polite></p>
   <div class=row><button id=say>Sesli anlat</button><button id=align>Elime hizala</button></div>
-  <div class=row><label><input type=checkbox id=auto checked> Doğru notada ilerle</label><label><input type=checkbox id=loop> 🔁 Tekrarla</label></div>
+  <div class=row><label><input type=checkbox id=auto checked> Doğru notada ilerle</label><label><input type=checkbox id=loop checked> 🔁 Tekrarla</label></div>
   <p id=guide></p><p id=feedback></p><p id=heard></p>
   <div id=seq></div>
   <button class=hot id=play>▶ Dersi oynat</button>
@@ -87,14 +88,14 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
   <details><summary>Nasıl çalışılır?</summary><p id=help>Üst çizgi ince Mi, alt çizgi kalın Mi. TAB sayıları perdeyi gösterir. 0 açık teldir. Yeşil hedefi takip et.</p><p>Kamerayı açınca parmağını notanın üzerinde bükerek çal (iki parmağını birleştirmen gerekmez), ya da diğer elinle gitar gövdesi üzerinde telleri tara. Görüntü ve ses cihazda işlenir.</p></details>
 </aside>
 <script src=instruments.js></script><script src=music.js></script><script src=mp/hands.js></script><script>
-const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['11','12','13','14','14','13','12','11'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
-let index=0,steps,st,fret,ac,timer,kickTimer,autoKick=false,stream,model,points=[],rawPoints=[],worldPoints=[],handLabels=[],handCalSamples=[],handCalDone=false,loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
+const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['40','43','45','40','43','46','45','40','43','45','43','40'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['Smoke on the Water: 4. telde 0–3–5 perdelerini sırayla çal. Tekrarla açıkken sürekli döner.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
+let index=0,steps,st,fret,ac,timer,kickTimer,autoKick=false,tolLevel=2,stream,model,points=[],rawPoints=[],worldPoints=[],handLabels=[],handCalSamples=[],handCalDone=false,loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
 const stringShake=[0,0,0,0,0,0], stringShakeAmp=[4,4,4,4,4,4], drumHitTime=[0,0,0,0,0,0,0,0], strumSparks=[]
 let tracks=[], strumTracks=new Map(), stickState=new Map(), stickTrails=new Map(), harpState=new Map()
 const harpCool=[0,0,0,0,0,0,0,0]
 lessons.push(chords)
 lessons.push(
-  ['40','43','45','40','43','46','45','40','43','45','43','40'],
+  ['11','12','13','14','14','13','12','11'],
   ['57','57','45','57','55','53','52'],
   ['60','30','20','10','20','30','60','30'],
   [{name:'La minör (Am)',tab:'x02210'},{name:'Sol majör (G)',tab:'320003'},{name:'Fa majör (F)',tab:'133211'},{name:'Mi majör (E)',tab:'022100'}],
@@ -102,7 +103,7 @@ lessons.push(
 )
 tips.push(
   'Kalın telden inceye doğru oku. x işaretli telleri çalma. Her akorda tüm yeşil noktaları birlikte çal.',
-  'Smoke on the Water: 4. telde 0–3–5 perdelerini sırayla çal. Tekrarla kutucuğu açıkken döngü devam eder.',
+  'İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.',
   'Seven Nation Army: 5. tel 7. perdeden başla, ritmi koruyarak tekrar et.',
   'Nothing Else Matters arpeji: 6, 3, 2, 1 açık tellerini sırayla çek.',
   'Akdeniz Akşamları: Am – G – F – E akor geçişlerini tekrarlayarak çalış.',
@@ -140,7 +141,7 @@ $('songBtns').onclick=e=>{
 }
 function renderSongButtons(){
  const list=mode==='guitar'?[
-  [4,'🎸 Smoke on the Water (Riff)'],[5,'🎸 Seven Nation Army (Riff)'],[6,'🎸 Nothing Else Matters (Arpej)'],
+  [0,'🎸 Smoke on the Water (Riff)'],[5,'🎸 Seven Nation Army (Riff)'],[6,'🎸 Nothing Else Matters (Arpej)'],
   [7,'🎵 Akdeniz Akşamları (Am–G–F–E)'],[8,'🎵 Caddelerde Rüzgar (Em–Am–D–Em)']
  ]:mode==='drums'?[
   [3,'🥁 We Will Rock You'],[4,'🥁 Billie Jean (Pop/Rock)'],[5,'🥁 Back in Black (Groove)'],
@@ -157,6 +158,13 @@ $('autoKickBtn').onclick=()=>{
  autoKick=!autoKick;$('autoKickBtn').classList.toggle('on',autoKick)
  if(autoKick){startKickTimer();$('status').textContent='🦶 Oto Ayak açık — Bas davul otomatik çalıyor, ellerinle trampet ve zilleri çal!'}
  else{stopKick();$('status').textContent='🦶 Oto Ayak kapalı.'}
+}
+$('tolBtn').onclick=()=>{
+ tolLevel=(tolLevel+2)%3
+ const labels=['🎯 Tolerans: Tam','🎯 Tolerans: Dengeli','🎯 Tolerans: Rahat']
+ $('tolBtn').textContent=labels[tolLevel]
+ $('tolBtn').classList.toggle('on',tolLevel>0)
+ $('status').textContent=labels[tolLevel]+' · '+(tolLevel===2?'Şarkılarda tel/perde sapmalarını rahatça kabul eder.':tolLevel===1?'1 tel/perde komşu sapmasını kabul eder.':'Yalnızca tam hedef perdeyi kabul eder.')
 }
 function unlockAudio(){
  if(!ac||ac.state==='closed'){
@@ -218,6 +226,8 @@ $('instrument').onchange=e=>{
  if(analyser)configureAnalysis()
  stopKick()
  $('autoKickBtn').hidden=mode!=='drums'
+ $('tolBtn').hidden=!!kit
+ $('loop').checked=!kit
  renderSongButtons()
  booted=false
  step(0,false)
@@ -339,7 +349,7 @@ function playNotes(owner,notes,preview=false,vel=.85){
  report()
  if(preview||timer)return
  const active=[...voices.values()].filter(v=>!v.preview && !v.released && (mode!=='drums'||t-v.time<.12))
- const match=targets.length===1 ? notes.some(p=>p.s===st&&p.f===fret)
+ const match=targets.length===1 ? notes.some(p=>!kit&&tolLevel>0?(Math.abs(p.s-st)<=tolLevel&&Math.abs(p.f-fret)<=tolLevel):(p.s===st&&p.f===fret))
    : active.length===targets.length && targets.every(p=>active.some(v=>v.s===p.s&&v.f===p.f))
  if(match){
    $('status').textContent='✓ '+$('note').textContent+' doğru!'
@@ -381,7 +391,7 @@ function stop(){clearTimeout(timer);stopKick();release('preview');timer=null;$('
 function tick(i){step(i);timer=setTimeout(()=>tick(index+1),60000/ +$('bpm').value)}
 $('play').onclick=()=>{if(timer)return stop();tick(index);$('play').textContent='Ⅱ Duraklat'}
 $('bpm').oninput=e=>{$('tempo').textContent=e.target.value;if(autoKick)startKickTimer()}
-$('lesson').onchange=e=>{stop();clearStrings();loopCount=1;$('loop').checked=(!kit&&$('lesson').selectedIndex>=4)||(mode==='drums'&&$('lesson').selectedIndex>=3);booted=false
+$('lesson').onchange=e=>{stop();clearStrings();loopCount=1;$('loop').checked=(!kit&&($('lesson').selectedIndex===0||$('lesson').selectedIndex>=5))||(mode==='drums'&&$('lesson').selectedIndex>=3);booted=false
 step(0,false)
 booted=true;e.target.blur()}
 $('prev').onclick=()=>step(index-1);$('next').onclick=()=>step(index+1);$('listen').onclick=()=>step(index)
@@ -403,10 +413,13 @@ const pose={active:false,tx:560,ty:327.6,angle:-4,scale:1,lastTwo:0,gripping:fal
 const X=f=>930-70*f,Y=s=>-22.5+s*9,world=()=>!kit&&pose.active&&$('lockHands').classList.contains('on')
  ?new DOMMatrix().translate(pose.tx,pose.ty).rotate(pose.angle).scale(pose.scale*($('rev').checked?-1:1),pose.scale).translate(-560,0)
  :new DOMMatrix().translate(560,6.3*$('height').value).rotate(+$('angle').value).scale($('rev').checked?-1:1,1).translate(-560,0)
-function locate(x,y){let p=new DOMPoint(x,y).matrixTransform(world().inverse());if(kit)return kitHit(mode,p.x,p.y);if(p.y<-58||p.y>58)return;const s=Math.max(0,Math.min(5,Math.round((p.y+22.5)/9))),f=Math.round((930-p.x)/70);if(f<0||f>7)return;return {s,f}}
+function locate(x,y,margin=58){let p=new DOMPoint(x,y).matrixTransform(world().inverse());if(kit)return kitHit(mode,p.x,p.y);if(p.y<-margin||p.y>margin)return;const s=Math.max(0,Math.min(5,Math.round((p.y+22.5)/9))),f=Math.round((930-p.x)/70);if(f<0||f>7)return;return {s,f}}
 function locateHand(x,y){
- const pos=locate(x,y)
- if(pos&&!kit&&targets.length===1&&Math.abs(pos.s-st)<=1&&Math.abs(pos.f-fret)<=1)return {s:st,f:fret}
+ const pos=locate(x,y,[58,82,115][tolLevel])
+ if(pos&&!kit&&tolLevel>0){
+  const near=targets.find(t=>Math.abs(pos.s-t.s)<=tolLevel&&Math.abs(pos.f-t.f)<=tolLevel)
+  if(near)return {s:near.s,f:near.f}
+ }
  return pos
 }
 function instruct(extra=''){
