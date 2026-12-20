@@ -19,7 +19,7 @@ const kits = {
   },
   drums: {
     tuning:[0,1,2,3,4,5], labels:['Bas davul','Trampet','Hi-hat','Tom','Pes tom','Zil'],
-    help:'Pedlere tıkla veya 1–6 tuşlarını kullan. Yeşil pedleri birlikte vur. Mikrofon bas davul, trampet ve hi-hat için yaklaşık bir tahmin verir.',
+    help:'Kamerada ellerin bagete dönüşür; pedlere vur, tıkla veya 1–6 tuşlarını kullan. Yeşil pedleri birlikte vur. Mikrofon bas davul, trampet ve hi-hat için yaklaşık bir tahmin verir.',
     lessons:[
       {name:'Dört vuruş',steps:['10','20','10','20']},
       {name:'Tom geçişi',steps:['40','40','50','50','60']},

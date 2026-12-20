@@ -284,13 +284,39 @@ $('say').onclick=()=>{
 }
 $('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve elini göster.';return}
 $('angle').value=0;$('height').value=h[8].y*100-(kit?kitPosition(mode,st)[1]:Y(st))/6.3;$('status').textContent='Gitar eline hizalandı.'}
-let tracks=[], strumTracks=new Map()
+let tracks=[], strumTracks=new Map(), stickState=new Map(), stickTrails=new Map()
+function drumstickOf(h){
+ const p=i=>[(1-h[i].x)*1120,h[i].y*630]
+ const w=p(0), m5=p(5), m9=p(9), grip=[(m5[0]+m9[0])/2,(m5[1]+m9[1])/2]
+ const vx=grip[0]-w[0], vy=grip[1]-w[1]
+ return {base:[w[0]-vx*.25,w[1]-vy*.25],grip,tip:[grip[0]+vx*1.45,grip[1]+vy*1.45]}
+}
 function track(hands){
- tracks=gestures(hands,tracks,performance.now(),locate,(finger,pos)=>{
+ const nowMs=performance.now()
+ if(mode==='drums'){
+   tracks=[];strumTracks.clear()
+   if(!$('air').checked){stickState.clear();stickTrails.clear();return}
+   hands.forEach((h,idx)=>{
+     const {tip}=drumstickOf(h), hit=locate(tip[0],tip[1]), prev=stickState.get(idx)
+     const dy=prev?tip[1]-prev.y:0
+     let lastHit=prev?.lastHit||0
+     if(hit&&(prev?.pad!==hit.s||(dy>14&&nowMs-lastHit>160))){
+       playNotes('stick'+idx+hit.s,[hit])
+       strumSparks.push({x:tip[0],y:tip[1],t:nowMs})
+       lastHit=nowMs
+     }
+     stickState.set(idx,{y:tip[1],pad:hit?.s,lastHit})
+     const tr=stickTrails.get(idx)||[];tr.push(tip);if(tr.length>5)tr.shift();stickTrails.set(idx,tr)
+   })
+   for(const k of stickState.keys())if(k>=hands.length){stickState.delete(k);stickTrails.delete(k)}
+   return
+ }
+ stickState.clear();stickTrails.clear()
+ tracks=gestures(hands,tracks,nowMs,locate,(finger,pos)=>{
    if($('air').checked)playNotes(finger,[pos])
  },release)
  if(kit||!$('air').checked){strumTracks.clear();return}
- const inv=world().inverse(), nowMs=performance.now()
+ const inv=world().inverse()
  const activeFrets=new Map()
  for(const tr of tracks)for(const fg of Object.values(tr.fingers))if(fg.target)activeFrets.set(fg.target.s,fg.target.f)
  hands.forEach((h,idx)=>{
@@ -316,7 +342,7 @@ function track(hands){
 }
 function resetHands(){
  for(const track of tracks)for(const finger of Object.values(track.fingers))release(finger)
- tracks=[];strumTracks.clear()
+ tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear()
 }
 $('air').onchange=resetHands
 $('latch').onchange=clearStrings
@@ -486,7 +512,7 @@ function draw(time){
   dot(sp.x,sp.y,8+dt/14,'#e6fff4')
   ctx.restore()
  }
- points.forEach(hand=>{
+ points.forEach((hand,idx)=>{
   const a=hand.map(p=>[(1-p.x)*1120,p.y*630])
   const palm=Math.max(1,Math.hypot(a[0][0]-a[9][0],a[0][1]-a[9][1]))
   ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=14
@@ -497,6 +523,15 @@ function draw(time){
    dot(...p,bent?13:tip?10:j===4?9:5,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
    if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?20:15,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.65)';ctx.lineWidth=bent?2.5:1.6;ctx.stroke()}
   })
+  if(mode==='drums'){
+   const {base:sb,grip:sg,tip:stTip}=drumstickOf(hand)
+   const tr=stickTrails.get(idx)||[]
+   for(let i=1;i<tr.length;i++)line(...tr[i-1],...tr[i],'rgba(0,255,157,'+(i*.14)+')',4)
+   ctx.lineCap='round'
+   line(...sb,...sg,'#00ff9d',11);line(...sb,...sg,'#b8ffe6',4)
+   line(...sg,...stTip,'#00ff9d',7.5);line(...sg,...stTip,'#e6fff4',2.5)
+   dot(...stTip,10,'#00ff9d');dot(...stTip,5,'#ffffff')
+  }
   ctx.restore()
  })
  requestAnimationFrame(draw)
