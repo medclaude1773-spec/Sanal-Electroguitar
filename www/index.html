@@ -47,6 +47,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
     <button id=cam>Kamerayı aç</button>
     <button id=soundBtn class=hot>🔊 Sesi Aç / Test</button>
     <span id=meter title="Ses çıkış seviyesi" style="display:inline-block;width:44px;height:10px;border:1px solid rgba(0,255,157,.35);border-radius:6px;overflow:hidden;vertical-align:middle;background:#020c08"><i id=meterBar style="display:block;height:100%;width:0%;background:#00ff9d;transition:width 40ms"></i></span>
+    <button id=fitHandBtn title="Gitar boyutunu eline göre oranla">📏 Elime Oranla</button>
     <button id=flipBtn title="Gitarı yatay çevir">⇄</button>
     <button id=hudSay>🔊 Anlat</button>
     <button id=autoSay title="Her adımda sesli yönlendir">🎧 Oto Anlat</button>
@@ -92,7 +93,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
 </aside>
 <script src=instruments.js></script><script src=music.js></script><script src=mp/hands.js></script><script>
 const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['11','12','13','14','14','13','12','11'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
-let index=0,steps,st,fret,ac,timer,stream,model,points=[],worldPoints=[],handLabels=[],loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
+let index=0,steps,st,fret,ac,timer,stream,model,points=[],rawPoints=[],worldPoints=[],handLabels=[],handCalSamples=[],handCalDone=false,loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
 const stringShake=[0,0,0,0,0,0], stringShakeAmp=[4,4,4,4,4,4], drumHitTime=[0,0,0,0,0,0,0,0], strumSparks=[]
 let tracks=[], strumTracks=new Map(), stickState=new Map(), stickTrails=new Map(), harpState=new Map()
 const harpCool=[0,0,0,0,0,0,0,0]
@@ -419,8 +420,37 @@ function speakCoach(){
  setTimeout(()=>speechSynthesis.speak(u),60)
 }
 $('say').onclick=()=>{stop();speakCoach()}
+function handScaleFrom(rawHands){
+ const clamp=(val,min,max)=>Math.max(min,Math.min(max,val))
+ if(!rawHands.length)return 1
+ const palms=rawHands.map(h=>Math.hypot((h[9].x-h[0].x)*1120,(h[9].y-h[0].y)*630))
+ const avgPalm=palms.reduce((a,b)=>a+b,0)/palms.length
+ let s=clamp(avgPalm/92,.55,1.35)
+ if(rawHands.length>=2){
+  const span=Math.hypot((rawHands[1][9].x-rawHands[0][9].x)*1120,(rawHands[1][9].y-rawHands[0][9].y)*630)
+  const spanScale=clamp(span/480,.55,1.35)
+  s=s*.55+spanScale*.45
+ }
+ return s
+}
+function calibrateGuitarToHands(rawHands){
+ if(!rawHands.length)return false
+ pose.scale=handScaleFrom(rawHands)
+ const avgY=rawHands.reduce((a,h)=>a+h[9].y*630,0)/rawHands.length
+ pose.ty=Math.max(180,Math.min(450,avgY))
+ pose.active=true
+ handCalDone=true
+ return true
+}
+$('fitHandBtn').onclick=()=>{
+ if(!rawPoints.length){$('status').textContent='Önce kamerayı açıp elini göster — gitar el boyutuna göre otomatik oranlanacak.';return}
+ calibrateGuitarToHands(rawPoints)
+ $('status').textContent='📏 Gitar el boyutuna göre oranlandı ('+Math.round(pose.scale*100)+'%) ve sabitlendi.'
+}
 $('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve elini göster.';return}
-$('angle').value=0;$('height').value=h[8].y*100-(kit?kitPosition(mode,st)[1]:Y(st))/6.3;$('status').textContent='Gitar eline hizalandı.'}
+if(!kit&&rawPoints.length)calibrateGuitarToHands(rawPoints)
+else{$('angle').value=0;$('height').value=h[8].y*100-(kit?kitPosition(mode,st)[1]:Y(st))/6.3}
+$('status').textContent='📏 Gitar eline göre oranlandı ve hizalandı.'}
 function drumstickOf(h){
  const p=i=>[(1-h[i].x)*1120,h[i].y*630]
  const w=p(0), m5=p(5), m9=p(9), grip=[(m5[0]+m9[0])/2,(m5[1]+m9[1])/2]
@@ -581,7 +611,7 @@ function stroke(id,p,frets=new Map(),unbent=new Set()){
 }
 function resetHands(){
  for(const track of tracks)for(const finger of Object.values(track.fingers))release(finger)
- tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear();harpState.clear();pose.active=false
+ tracks=[];strumTracks.clear();stickState.clear();stickTrails.clear();harpState.clear();handCalSamples=[];handCalDone=false;pose.active=false
 }
 $('air').onchange=resetHands
 $('latch').onchange=clearStrings
@@ -921,7 +951,7 @@ function draw(time){
 }
 requestAnimationFrame(draw)
 let cameraRun=0, pendingFrame=Promise.resolve()
-function off(){cameraRun++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;points=[];worldPoints=[];handLabels=[];resetHands();$('cam').textContent='Kamerayı aç';$('cam').classList.remove('on')}
+function off(){cameraRun++;stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;points=[];rawPoints=[];worldPoints=[];handLabels=[];handCalSamples=[];handCalDone=false;resetHands();$('cam').textContent='Kamerayı aç';$('cam').classList.remove('on')}
 function scaleHand(h,k=.52){const cx=h[9].x,cy=h[9].y;return h.map(p=>({x:cx+(p.x-cx)*k,y:cy+(p.y-cy)*k,z:p.z}))}
 $('cam').onclick=async()=>{if(stream){off();$('status').textContent='Kamera kapalı.';return}
 const run=++cameraRun
@@ -944,7 +974,7 @@ function smoothHands(raw){
  prevRaw=out
  return out
 }
-if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6});model.onResults(r=>{if(stream){worldPoints=r.multiHandWorldLandmarks||[];handLabels=(r.multiHandedness||[]).map(x=>x.label);points=smoothHands(r.multiHandLandmarks||[]).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points,worldPoints);if($('status').textContent.startsWith('El takibi')||$('status').textContent.startsWith('Ayna')||$('status').textContent.startsWith('🎸'))$('status').textContent=!kit&&pose.active?'🎸 Sol elinle bas, sağ elinle yeşil oku aşağı indir.':points.length?'Ayna aktif · '+points.length+' el algılandı (sol el bük, sağ el ok).':'El takibi açık · Ellerini kameraya göster.'}})}
+if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6});model.onResults(r=>{if(stream){rawPoints=r.multiHandLandmarks||[];worldPoints=r.multiHandWorldLandmarks||[];handLabels=(r.multiHandedness||[]).map(x=>x.label);if(!kit&&!handCalDone&&rawPoints.length&&$('lockHands').classList.contains('on')){handCalSamples.push(handScaleFrom(rawPoints));if(handCalSamples.length>=8){const sorted=handCalSamples.slice().sort((a,b)=>a-b);pose.scale=sorted[Math.floor(sorted.length/2)];pose.active=true;handCalDone=true;$('status').textContent='📏 Gitar el boyutuna oranlandı ('+Math.round(pose.scale*100)+'%) ve sabitlendi.'}}points=smoothHands(rawPoints).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points,worldPoints);if($('status').textContent.startsWith('El takibi')||$('status').textContent.startsWith('Ayna')||$('status').textContent.startsWith('🎸'))$('status').textContent=!kit&&pose.active?'🎸 Sol elinle bas, sağ elinle yeşil oku aşağı indir.':points.length?'Ayna aktif · '+points.length+' el algılandı (sol el bük, sağ el ok).':'El takibi açık · Ellerini kameraya göster.'}})}
 await pendingFrame.catch(()=>{})
 while(stream===current){
  pendingFrame=model.send({image:v})
