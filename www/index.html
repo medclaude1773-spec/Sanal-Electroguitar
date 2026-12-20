@@ -31,6 +31,7 @@ details{background:rgba(4,16,11,.6);border:1px solid rgba(0,255,157,.18);border-
 summary{cursor:pointer;color:#b8ffe6;font-weight:600}
 hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
 @media(max-width:720px){header{top:8px;left:8px;right:8px}.hud-group{padding:6px 10px}b{font-size:15px;letter-spacing:2px}#hudNote{display:none}}
+:fullscreen header{opacity:.18;transition:opacity .25s}:fullscreen header:hover{opacity:1}
 </style>
 <header>
   <div class=hud-group><b>SANAL GİTAR</b><span id=hudNote>Ayna Modu</span></div>
@@ -41,8 +42,10 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
     <span id=meter title="Ses çıkış seviyesi" style="display:inline-block;width:44px;height:10px;border:1px solid rgba(0,255,157,.35);border-radius:6px;overflow:hidden;vertical-align:middle;background:#020c08"><i id=meterBar style="display:block;height:100%;width:0%;background:#00ff9d;transition:width 40ms"></i></span>
     <button id=lockHands class=on title="İki elinle gitarı tut">🎸 Ellere Kilitle</button>
     <button id=hudSay>🔊 Anlat</button>
+    <button id=autoSay title="Her adımda sesli yönlendir (ekrana bakmadan çal)">🎧 Oto Anlat</button>
     <label style="display:flex;align-items:center;gap:6px;font-size:13px">↻ <input id=hudAngle type=range min=-180 max=180 value=-4 style="width:92px"><span id=angleVal>-4°</span></label>
     <button id=flipBtn title="Gitarı yatay çevir">⇄</button>
+    <button id=fsBtn title="Tam ekran">⛶ Tam Ekran</button>
     <button id=panelBtn>Dersler / Ayarlar</button>
   </div>
 </header>
@@ -86,6 +89,12 @@ const voices=new Map()
 $('panelBtn').onclick=()=>{document.body.classList.toggle('panel-open');$('panelBtn').classList.toggle('on',document.body.classList.contains('panel-open'))}
 $('closeDrawer').onclick=()=>{$('panelBtn').click()}
 $('hudSay').onclick=()=>$('say').click()
+$('autoSay').onclick=()=>{
+ const on=$('autoSay').classList.toggle('on')
+ if(on)speakCoach()
+}
+$('fsBtn').onclick=()=>document.fullscreenElement?document.exitFullscreen().catch(()=>{}):document.documentElement.requestFullscreen?.().catch(()=>{})
+document.onfullscreenchange=()=>{$('fsBtn').classList.toggle('on',!!document.fullscreenElement);$('fsBtn').textContent=document.fullscreenElement?'⛶ Çık':'⛶ Tam Ekran'}
 function setAngle(val){
  $('angle').value=val;$('hudAngle').value=val;$('angleVal').textContent=val+'°'
 }
@@ -152,7 +161,9 @@ $('instrument').onchange=e=>{
  $('auto').parentElement.lastChild.textContent=' Doğru adımda ilerle'
  $('status').textContent='Yeşil hedefi çal veya Dinle düğmesine bas.'
  if(analyser)configureAnalysis()
- step(0,false)
+ let booted=false
+step(0,false)
+booted=true
  e.target.blur()
 }
 const describe=p=>mode==='drums'?label(p.s)+' · '+(p.s+1)+'. ped':mode==='harp'?label(base[p.s])+' · '+(p.s+1)+'. tel':label(valueOfNote(p))+' · '+(p.s+1)+'. tel · '+(p.f?p.f+'. perde':'açık')
@@ -298,12 +309,15 @@ function step(i,hear=true){
  else instruct()
  report()
  if(hear){release('preview');playNotes('preview',targets,true)}
+ if(booted&&$('autoSay').classList.contains('on'))speakCoach()
 }
 function stop(){clearTimeout(timer);release('preview');timer=null;$('play').textContent='▶ Dersi oynat'}
 function tick(i){step(i);timer=setTimeout(()=>tick(index+1),60000/ +$('bpm').value)}
 $('play').onclick=()=>{if(timer)return stop();tick(index);$('play').textContent='Ⅱ Duraklat'}
 $('bpm').oninput=e=>$('tempo').textContent=e.target.value
-$('lesson').onchange=e=>{stop();clearStrings();step(0,false);e.target.blur()}
+$('lesson').onchange=e=>{stop();clearStrings();let booted=false
+step(0,false)
+booted=true;e.target.blur()}
 $('prev').onclick=()=>step(index-1);$('next').onclick=()=>step(index+1);$('listen').onclick=()=>step(index)
 onkeydown=e=>{
  if(e.target.tagName==='SELECT'||(e.target.tagName==='INPUT'&&e.key.startsWith('Arrow'))||e.ctrlKey||e.altKey||e.metaKey||e.repeat)return
@@ -316,7 +330,9 @@ onkeydown=e=>{
 onkeyup=e=>release(e.code)
 onblur=clearStrings
 $('keyFret').onchange=e=>e.target.blur()
+let booted=false
 step(0,false)
+booted=true
 const pose={active:false,tx:560,ty:327.6,angle:-4,scale:1,lastTwo:0,gripping:false,prevGrabAng:null}
 const X=f=>930-70*f,Y=s=>-22.5+s*9,world=()=>!kit&&pose.active&&$('lockHands').classList.contains('on')
  ?new DOMMatrix().translate(pose.tx,pose.ty).rotate(pose.angle).scale(pose.scale*($('rev').checked?-1:1),pose.scale).translate(-560,0)
@@ -337,8 +353,7 @@ if(window.speechSynthesis){
  cachedVoices=speechSynthesis.getVoices()
  speechSynthesis.onvoiceschanged=()=>{cachedVoices=speechSynthesis.getVoices()}
 }
-$('say').onclick=()=>{
- stop()
+function speakCoach(){
  const text=(targets.length>1?$('note').textContent+'. '+targets.map(describe).join('. ').replaceAll('♯',' diyez ')+'. ':'')+$('coach').textContent
  $('status').textContent='🔊 '+text
  if(!window.speechSynthesis)return
@@ -356,6 +371,7 @@ $('say').onclick=()=>{
  u.onerror=()=>{$('status').textContent='Yazılı anlatım: '+text}
  setTimeout(()=>speechSynthesis.speak(u),60)
 }
+$('say').onclick=()=>{stop();speakCoach()}
 $('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve elini göster.';return}
 $('angle').value=0;$('height').value=h[8].y*100-(kit?kitPosition(mode,st)[1]:Y(st))/6.3;$('status').textContent='Gitar eline hizalandı.'}
 function drumstickOf(h){
