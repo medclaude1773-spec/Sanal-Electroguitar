@@ -48,6 +48,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
     <button id=soundBtn class=hot>🔊 Sesi Aç / Test</button>
     <span id=meter title="Ses çıkış seviyesi" style="display:inline-block;width:44px;height:10px;border:1px solid rgba(0,255,157,.35);border-radius:6px;overflow:hidden;vertical-align:middle;background:#020c08"><i id=meterBar style="display:block;height:100%;width:0%;background:#00ff9d;transition:width 40ms"></i></span>
     <button id=fitHandBtn title="Gitar boyutunu eline göre oranla">📏 Elime Oranla</button>
+    <button id=autoKickBtn hidden title="Bas davul ayağını otomatik çal">🦶 Oto Ayak</button>
     <button id=flipBtn title="Gitarı yatay çevir">⇄</button>
     <button id=hudSay>🔊 Anlat</button>
     <button id=autoSay title="Her adımda sesli yönlendir">🎧 Oto Anlat</button>
@@ -63,14 +64,8 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
 <aside id=drawer>
   <div class=row style="justify-content:space-between"><small style="color:#00ff9d;font-weight:700">🎵 ŞARKILAR & ÇALIŞMA</small><button id=closeDrawer style="padding:4px 10px">✕</button></div>
   <div class=row><button id=mic>Mikrofonu aç</button><button id=lockHands class=on title="İki elinle gitarı tut">🎸 Ellere Kilitle</button></div>
-  <small>HAZIR ŞARKILAR (TEKRARLAMALI)</small>
-  <div class=songs id=songBtns>
-    <button data-song=4>🎸 Smoke on the Water (Riff)</button>
-    <button data-song=5>🎸 Seven Nation Army (Riff)</button>
-    <button data-song=6>🎸 Nothing Else Matters (Arpej)</button>
-    <button data-song=7>🎵 Akdeniz Akşamları (Am–G–F–E)</button>
-    <button data-song=8>🎵 Caddelerde Rüzgar (Em–Am–D–Em)</button>
-  </div>
+  <small id=songLabel>HAZIR ŞARKILAR (TEKRARLAMALI)</small>
+  <div class=songs id=songBtns></div>
   <small>TÜM ÇALIŞMALAR & ŞARKILAR</small>
   <select id=lesson><option>01 · İlk dört perde</option><option>02 · Mi minör riff</option><option>03 · Re majör arpej</option><option>04 · Akorlar</option><option>05 · Smoke on the Water (Riff)</option><option>06 · Seven Nation Army (Riff)</option><option>07 · Nothing Else Matters (Arpej)</option><option>08 · Akdeniz Akşamları</option><option>09 · Caddelerde Rüzgar</option></select>
   <h1 id=note></h1>
@@ -93,7 +88,7 @@ hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
 </aside>
 <script src=instruments.js></script><script src=music.js></script><script src=mp/hands.js></script><script>
 const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['11','12','13','14','14','13','12','11'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
-let index=0,steps,st,fret,ac,timer,stream,model,points=[],rawPoints=[],worldPoints=[],handLabels=[],handCalSamples=[],handCalDone=false,loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
+let index=0,steps,st,fret,ac,timer,kickTimer,autoKick=false,stream,model,points=[],rawPoints=[],worldPoints=[],handLabels=[],handCalSamples=[],handCalDone=false,loopCount=1,audioStream,raf,targets=[],heard=[],master,outAnalyser,meterBuf,cabFilter,lastStrumTime=0,booted=false
 const stringShake=[0,0,0,0,0,0], stringShakeAmp=[4,4,4,4,4,4], drumHitTime=[0,0,0,0,0,0,0,0], strumSparks=[]
 let tracks=[], strumTracks=new Map(), stickState=new Map(), stickTrails=new Map(), harpState=new Map()
 const harpCool=[0,0,0,0,0,0,0,0]
@@ -142,6 +137,26 @@ $('songBtns').onclick=e=>{
  $('lesson').selectedIndex=+btn.dataset.song
  $('lesson').onchange({target:$('lesson')})
  $('status').textContent='🔁 Hazır şarkı seçildi: '+btn.textContent+' · İstersen "▶ Dersi oynat" ile dinle veya kendin çal.'
+}
+function renderSongButtons(){
+ const list=mode==='guitar'?[
+  [4,'🎸 Smoke on the Water (Riff)'],[5,'🎸 Seven Nation Army (Riff)'],[6,'🎸 Nothing Else Matters (Arpej)'],
+  [7,'🎵 Akdeniz Akşamları (Am–G–F–E)'],[8,'🎵 Caddelerde Rüzgar (Em–Am–D–Em)']
+ ]:mode==='drums'?[
+  [3,'🥁 We Will Rock You'],[4,'🥁 Billie Jean (Pop/Rock)'],[5,'🥁 Back in Black (Groove)'],
+  [6,'🥁 Seven Nation Army'],[7,'🥁 Smells Like Teen Spirit']
+ ]:[]
+ $('songLabel').hidden=!list.length
+ $('songBtns').hidden=!list.length
+ $('songBtns').innerHTML=list.map(([i,t])=>'<button data-song='+i+'>'+t+'</button>').join('')
+}
+renderSongButtons()
+function stopKick(){clearInterval(kickTimer);kickTimer=null;autoKick=false;$('autoKickBtn').classList.remove('on')}
+function startKickTimer(){clearInterval(kickTimer);if(!autoKick||mode!=='drums')return;kickTimer=setInterval(()=>playNotes('autokick',[{s:0,f:0}],false,.85),60000/ +$('bpm').value)}
+$('autoKickBtn').onclick=()=>{
+ autoKick=!autoKick;$('autoKickBtn').classList.toggle('on',autoKick)
+ if(autoKick){startKickTimer();$('status').textContent='🦶 Oto Ayak açık — Bas davul otomatik çalıyor, ellerinle trampet ve zilleri çal!'}
+ else{stopKick();$('status').textContent='🦶 Oto Ayak kapalı.'}
 }
 function unlockAudio(){
  if(!ac||ac.state==='closed'){
@@ -201,6 +216,9 @@ $('instrument').onchange=e=>{
  $('auto').parentElement.lastChild.textContent=' Doğru adımda ilerle'
  $('status').textContent='Yeşil hedefi çal veya Dinle düğmesine bas.'
  if(analyser)configureAnalysis()
+ stopKick()
+ $('autoKickBtn').hidden=mode!=='drums'
+ renderSongButtons()
  booted=false
  step(0,false)
  booted=true
@@ -359,11 +377,11 @@ function step(i,hear=true){
  if(hear){release('preview');playNotes('preview',targets,true)}
  if(booted&&$('autoSay').classList.contains('on'))speakCoach()
 }
-function stop(){clearTimeout(timer);release('preview');timer=null;$('play').textContent='▶ Dersi oynat'}
+function stop(){clearTimeout(timer);stopKick();release('preview');timer=null;$('play').textContent='▶ Dersi oynat'}
 function tick(i){step(i);timer=setTimeout(()=>tick(index+1),60000/ +$('bpm').value)}
 $('play').onclick=()=>{if(timer)return stop();tick(index);$('play').textContent='Ⅱ Duraklat'}
-$('bpm').oninput=e=>$('tempo').textContent=e.target.value
-$('lesson').onchange=e=>{stop();clearStrings();loopCount=1;$('loop').checked=!kit && $('lesson').selectedIndex>=4;booted=false
+$('bpm').oninput=e=>{$('tempo').textContent=e.target.value;if(autoKick)startKickTimer()}
+$('lesson').onchange=e=>{stop();clearStrings();loopCount=1;$('loop').checked=(!kit&&$('lesson').selectedIndex>=4)||(mode==='drums'&&$('lesson').selectedIndex>=3);booted=false
 step(0,false)
 booted=true;e.target.blur()}
 $('prev').onclick=()=>step(index-1);$('next').onclick=()=>step(index+1);$('listen').onclick=()=>step(index)
@@ -477,7 +495,9 @@ function track(hands,worldHands=[]){
    hands.forEach((h,idx)=>{
      const key=handLabels[idx]||String(idx)
      activeKeys.add(key)
-     const {tip}=drumstickOf(h), hit=locate(tip[0],tip[1]), prev=stickState.get(key)
+     const {grip,tip}=drumstickOf(h), prev=stickState.get(key)
+     const mid=[(grip[0]+tip[0])/2,(grip[1]+tip[1])/2]
+     const hit=locate(tip[0],tip[1])||locate(mid[0],mid[1])||locate(grip[0],grip[1])
      if(prev&&Math.hypot(tip[0]-prev.x,tip[1]-prev.y)>220){
        stickState.set(key,{x:tip[0],y:tip[1],vy:0,armed:true,lastHit:prev.lastHit||0})
        stickTrails.set(key,[tip])
@@ -485,10 +505,12 @@ function track(hands,worldHands=[]){
      }
      const dy=prev?tip[1]-prev.y:0, accel=dy-(prev?.vy||0)
      let lastHit=prev?.lastHit||0, armed=prev?prev.armed:true
-     if(dy<-3||nowMs-lastHit>280)armed=true
-     if(hit&&armed&&nowMs-lastHit>140&&(dy>20||(dy>15&&accel>10))){
-       const vel=Math.max(.4,Math.min(1.25,dy/34))
-       playNotes('stick'+key+hit.s,[hit],false,vel)
+     if(dy<-2||nowMs-lastHit>240)armed=true
+     if(hit&&armed&&nowMs-lastHit>130&&(dy>16||(dy>12&&accel>8))){
+       const vel=Math.max(.4,Math.min(1.25,dy/30))
+       const hits=[hit]
+       if(autoKick&&hit.s!==0&&targets.some(t=>t.s===0))hits.push({s:0,f:0})
+       playNotes('stick'+key+hit.s,hits,false,vel)
        strumSparks.push({x:tip[0],y:tip[1],t:nowMs,r:4+7*vel})
        lastHit=nowMs;armed=false
      }
@@ -680,9 +702,10 @@ function drawKit(time){
    line(245,-160,195,220,'rgba(0,255,157,.3)',4);line(175,15,175,240,'rgba(0,255,157,.3)',4)
    line(915,-145,925,225,'rgba(0,255,157,.3)',4);line(365,95,365,240,'rgba(0,255,157,.28)',4)
    line(805,105,765,235,'rgba(0,255,157,.28)',4);line(805,105,845,235,'rgba(0,255,157,.28)',4)
-   ctx.strokeStyle='rgba(0,255,157,.45)';ctx.lineWidth=2
+   const kickActive=performance.now()-drumHitTime[0]<180
+   ctx.strokeStyle=kickActive?'#ffffff':'rgba(0,255,157,.45)';ctx.lineWidth=kickActive?3:2
    ctx.strokeRect(538,225,44,58);ctx.strokeRect(156,245,38,48)
-   ctx.fillStyle='rgba(0,255,157,.14)';ctx.fillRect(538,225,44,58);ctx.fillRect(156,245,38,48)
+   ctx.fillStyle=kickActive?'rgba(0,255,157,.55)':'rgba(0,255,157,.14)';ctx.fillRect(538,225,44,58);ctx.fillRect(156,245,38,48)
    ctx.restore()
  }
  base.forEach((n,s)=>{

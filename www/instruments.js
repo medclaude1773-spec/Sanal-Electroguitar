@@ -24,7 +24,11 @@ const kits = {
       {name:'Dört vuruş',steps:['10','20','10','20']},
       {name:'Tom geçişi',steps:['40','40','50','50','60']},
       {name:'Eşzamanlı vuruşlar',steps:['xxx0x0','xxx00x','xxx0x0','xxx00x']},
-      {name:'Full Set Rock Ritmi',steps:['x0xxxx0x','0xxxxx0x','xxxxx0x0','0xxxxx0x']}
+      {name:'🥁 We Will Rock You',steps:['10','10','20','10','10','20']},
+      {name:'🥁 Billie Jean (Pop/Rock)',steps:['xxxxx0x0','xxxxx0xx','xxxxx00x','xxxxx0xx']},
+      {name:'🥁 Back in Black (Groove)',steps:['x0xxx0x0','xxxxx0xx','xxxxx00x','xxxxx0xx','xxxxx0x0','xxxxx0xx','xxxxx00x','xxxxx0xx']},
+      {name:'🥁 Seven Nation Army',steps:['xxxxx0x0','xxxxx0x0','xxxxx00x','xxxxx0x0']},
+      {name:'🥁 Smells Like Teen Spirit',steps:['x0xxx0x0','xxxxx00x','xxxxx0x0','xxxxx00x','0xxxx0x0','xxxxx00x']}
     ]
   }
 }
@@ -37,15 +41,20 @@ function kitPosition(mode,s){
   return [0,80-s*80]
 }
 function kitHit(mode,x,y){
+  let best, bestD=Infinity
   for(let s=0;s<kits[mode].tuning.length;s++){
     const [cx,cy]=kitPosition(mode,s)
     if(mode==='baglama'){
       const f=Math.round((895-x)/90)
       if(Math.abs(y-cy)<38 && f>=0 && f<=7)return {s,f}
-    }else if(mode==='harp'?Math.abs(x-cx)<50 && Math.abs(y)<185:Math.hypot(x-cx,y-cy)<drumRadius(s)){
-      return {s,f:0}
+    }else if(mode==='harp'){
+      if(Math.abs(x-cx)<50 && Math.abs(y)<185)return {s,f:0}
+    }else{
+      const dist=Math.hypot(x-cx,y-cy)
+      if(dist<drumRadius(s)+12 && dist<bestD){bestD=dist;best={s,f:0}}
     }
   }
+  return best
 }
 function drumBuffer(ac,s){
   const duration=[.45,.26,.11,.36,.44,.54,1.1,1.3][s]||.35
