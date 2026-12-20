@@ -165,7 +165,11 @@ function report(){
  $('feedback').textContent='Çalınan · '+(active.map(describe).join('\n')||'—')+'\n'+feedback(active.map(valueOfNote))
  $('heard').textContent=audioStream?'Mikrofon · '+(heard.map(label).join(', ')||'Sessizlik')+'\n'+feedback(heard):''
  const ch=identify(active.map(valueOfNote))
- $('hudNote').textContent=active.length?(ch?ch+' · ':'')+active.map(v=>label(valueOfNote(v))).join(' '):'Hedef: '+$('note').textContent
+ const held=[...new Set(tracks.flatMap(t=>Object.values(t.fingers).filter(f=>f.target).map(f=>valueOfNote(f.target))))]
+ const heldCh=identify(held)
+ $('hudNote').textContent=active.length?(ch?ch+' · ':'')+active.map(v=>label(valueOfNote(v))).join(' ')
+  :held.length?'Hazır: '+(heldCh?heldCh+' · ':'')+held.map(label).join(' ')
+  :'Hedef: '+$('note').textContent
 }
 let listenAfter=0
 function mute(s){
@@ -679,6 +683,25 @@ function draw(time){
  }
  points.forEach((hand,idx)=>{
   const a=hand.map(p=>[(1-p.x)*1120,p.y*630])
+  const d2=(u,w)=>Math.hypot(a[u][0]-a[w][0],a[u][1]-a[w][1])
+  const bents={}, frettedTips=[]
+  for(const j of [8,12,16,20]){
+   const seg=d2(j-3,j-2)+d2(j-2,j)
+   const ext=seg>1?d2(j-3,j)/seg:0
+   const reach=d2(0,j)/Math.max(1,d2(0,j-3))
+   bents[j]=ext<.74||reach<1.38
+   if(!kit){
+    const hit=locateHand(a[j][0],a[j][1])
+    if(hit){
+     const sp=world().transformPoint(new DOMPoint(X(hit.f),Y(hit.s)))
+     const pull=bents[j]?.92:.65
+     const dx=sp.x-a[j][0], dy=sp.y-a[j][1]
+     a[j][0]+=dx*pull;a[j][1]+=dy*pull
+     a[j-1][0]+=dx*pull*.55;a[j-1][1]+=dy*pull*.55
+     if(bents[j])frettedTips.push([a[j][0],a[j][1],label(base[hit.s]+hit.f)])
+    }
+   }
+  }
   ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=16
   ctx.beginPath()
   for(const [k,i] of [0,1,2,5,9,13,17].entries()){if(!k)ctx.moveTo(...a[i]);else ctx.lineTo(...a[i])}
@@ -692,24 +715,22 @@ function draw(time){
    })
   }
   a.forEach((p,j)=>{
-   const tip=[8,12,16,20].includes(j)
-   let bent=false
-   if(tip){
-    const d2=(u,w)=>Math.hypot(a[u][0]-a[w][0],a[u][1]-a[w][1])
-    const seg=d2(j-3,j-2)+d2(j-2,j)
-    const ext=seg>1?d2(j-3,j)/seg:0
-    const reach=d2(0,j)/Math.max(1,d2(0,j-3))
-    bent=ext<.74||reach<1.38
-   }
+   const tip=[8,12,16,20].includes(j), bent=!!bents[j]
    dot(...p,bent?7.5:tip?5.5:j===4?5:2.8,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
    if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?11:8,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2:1.2;ctx.stroke()}
   })
+  for(const [fx,fy,txt] of frettedTips){
+   ctx.fillStyle='#ffffff';ctx.font='bold 12px Segoe UI';ctx.textAlign='center';ctx.fillText(txt,fx,fy-14)
+  }
   if(!kit){
    const lp=pickPoint(hand)
    const {x:mx,y:my}=world().transformPoint(lp)
    if(lp.x>=40&&lp.x<=420){
-    ctx.beginPath();ctx.moveTo(mx-9,my-9);ctx.lineTo(mx+10,my-5);ctx.lineTo(mx-1,my+13);ctx.closePath()
+    const ang=Math.atan2(a[8][1]-a[4][1],a[8][0]-a[4][0])
+    ctx.save();ctx.translate(mx,my);ctx.rotate(ang)
+    ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(12,0);ctx.lineTo(-7,8);ctx.closePath()
     ctx.fillStyle='#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+    ctx.restore()
    }
   }
   if(mode==='drums'){
@@ -744,12 +765,22 @@ try{unlockAudio();const current=await navigator.mediaDevices.getUserMedia({video
  if(run!==cameraRun)return
  $('cam').disabled=false
  $('cam').textContent='Kamerayı kapat';$('cam').classList.add('on');$('status').textContent='El takibi başlatılıyor…'
-if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=(r.multiHandLandmarks||[]).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points);if($('status').textContent.startsWith('El takibi')||$('status').textContent.startsWith('Ayna')||$('status').textContent.startsWith('🎸'))$('status').textContent=!kit&&pose.active?'🎸 Sapı sabit tut · Yeşil penayı tellerin üzerinden yukarı ve aşağı geçir.':points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya iki elinle tut).':'El takibi açık · Ellerini kameraya göster.'}})}
+let prevRaw=[]
+function smoothHands(raw){
+ const out=raw.map((h,i)=>{
+  const p=prevRaw[i]
+  if(!p||Math.hypot(p[9].x-h[9].x,p[9].y-h[9].y)>.18)return h
+  return h.map((pt,j)=>({x:p[j].x+(pt.x-p[j].x)*.58,y:p[j].y+(pt.y-p[j].y)*.58,z:pt.z}))
+ })
+ prevRaw=out
+ return out
+}
+if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6});model.onResults(r=>{if(stream){points=smoothHands(r.multiHandLandmarks||[]).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points);if($('status').textContent.startsWith('El takibi')||$('status').textContent.startsWith('Ayna')||$('status').textContent.startsWith('🎸'))$('status').textContent=!kit&&pose.active?'🎸 Sapı sabit tut · Yeşil penayı tellerin üzerinden yukarı ve aşağı geçir.':points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya iki elinle tut).':'El takibi açık · Ellerini kameraya göster.'}})}
 await pendingFrame.catch(()=>{})
 while(stream===current){
  pendingFrame=model.send({image:v})
  await pendingFrame
- if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık · Ellerini kameraya göster.';await new Promise(r=>setTimeout(r,35))}
+ if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık · Ellerini kameraya göster.';await new Promise(r=>setTimeout(r,16))}
 }catch(e){if(run!==cameraRun)return;$('cam').disabled=false;$('status').textContent=stream?'El takibi başlatılamadı. Kamera ve fareyle devam edebilirsin.':'Kamera açılamadı. Windows ve tarayıcı kamera izinlerini kontrol et.';console.error(e)}}
 navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!cameraRun)$('cam').click()}).catch(()=>{})
 let analyser,buf
