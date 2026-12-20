@@ -36,6 +36,12 @@ func main() {
 		h.ServeHTTP(w, r)
 	}))
 	fmt.Println("SANAL GITAR | Gitar Atolyesi", url, "\nBu pencereyi ders boyunca acik tut. Cikmak icin pencereyi kapat.")
+	if len(os.Args) == 2 && os.Args[1] == "--server-only" {
+		// Let the Windows smoke test own the browser and its media devices.
+		for {
+			time.Sleep(time.Hour)
+		}
+	}
 	for _, base := range []string{"ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"} {
 		p := filepath.Join(os.Getenv(base), "Microsoft", "Edge", "Application", "msedge.exe")
 		if filepath.IsAbs(p) && exec.Command(p, "--app="+url).Start() == nil {
