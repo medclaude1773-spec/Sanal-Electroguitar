@@ -473,21 +473,29 @@ function track(hands,worldHands=[]){
  if(mode==='drums'){
    tracks=[];strumTracks.clear()
    if(!$('air').checked){stickState.clear();stickTrails.clear();return}
+   const activeKeys=new Set()
    hands.forEach((h,idx)=>{
-     const {tip}=drumstickOf(h), hit=locate(tip[0],tip[1]), prev=stickState.get(idx)
+     const key=handLabels[idx]||String(idx)
+     activeKeys.add(key)
+     const {tip}=drumstickOf(h), hit=locate(tip[0],tip[1]), prev=stickState.get(key)
+     if(prev&&Math.hypot(tip[0]-prev.x,tip[1]-prev.y)>220){
+       stickState.set(key,{x:tip[0],y:tip[1],vy:0,armed:true,lastHit:prev.lastHit||0})
+       stickTrails.set(key,[tip])
+       return
+     }
      const dy=prev?tip[1]-prev.y:0, accel=dy-(prev?.vy||0)
      let lastHit=prev?.lastHit||0, armed=prev?prev.armed:true
      if(dy<-3||nowMs-lastHit>280)armed=true
      if(hit&&armed&&nowMs-lastHit>140&&(dy>20||(dy>15&&accel>10))){
        const vel=Math.max(.4,Math.min(1.25,dy/34))
-       playNotes('stick'+idx+hit.s,[hit],false,vel)
+       playNotes('stick'+key+hit.s,[hit],false,vel)
        strumSparks.push({x:tip[0],y:tip[1],t:nowMs,r:4+7*vel})
        lastHit=nowMs;armed=false
      }
-     stickState.set(idx,{y:tip[1],vy:dy,armed,lastHit})
-     const tr=stickTrails.get(idx)||[];tr.push(tip);if(tr.length>5)tr.shift();stickTrails.set(idx,tr)
+     stickState.set(key,{x:tip[0],y:tip[1],vy:dy,armed,lastHit})
+     const tr=stickTrails.get(key)||[];tr.push(tip);if(tr.length>5)tr.shift();stickTrails.set(key,tr)
    })
-   for(const k of stickState.keys())if(k>=hands.length){stickState.delete(k);stickTrails.delete(k)}
+   for(const k of stickState.keys())if(!activeKeys.has(k)){stickState.delete(k);stickTrails.delete(k)}
    return
  }
  stickState.clear();stickTrails.clear()
@@ -933,8 +941,8 @@ function draw(time){
    ctx.fillStyle='#8effd0';ctx.font='bold 11px Segoe UI';ctx.textAlign='center';ctx.fillText('SAĞ · ÇAL',mx,my-18)
   }
   if(mode==='drums'){
-   const {base:sb,grip:sg,tip:stTip}=drumstickOf(hand)
-   const tr=stickTrails.get(idx)||[]
+   const {base:sb,grip:sg,tip:stTip}=drumstickOf(hand), key=handLabels[idx]||String(idx)
+   const tr=stickTrails.get(key)||[]
    for(let i=1;i<tr.length;i++)line(...tr[i-1],...tr[i],'rgba(0,255,157,'+(i*.14)+')',4)
    line(...sb,...sg,'#00ff9d',11);line(...sb,...sg,'#b8ffe6',4)
    line(...sg,...stTip,'#00ff9d',7.5);line(...sg,...stTip,'#e6fff4',2.5)
@@ -966,10 +974,17 @@ try{unlockAudio();const current=await navigator.mediaDevices.getUserMedia({video
  $('cam').textContent='Kamerayı kapat';$('cam').classList.add('on');$('status').textContent='El takibi başlatılıyor…'
 let prevRaw=[]
 function smoothHands(raw){
- const out=raw.map((h,i)=>{
-  const p=prevRaw[i]
-  if(!p||Math.hypot(p[9].x-h[9].x,p[9].y-h[9].y)>.18)return h
-  return h.map((pt,j)=>({x:p[j].x+(pt.x-p[j].x)*.58,y:p[j].y+(pt.y-p[j].y)*.58,z:pt.z}))
+ const pool=prevRaw.slice()
+ const out=raw.map(h=>{
+  let bestIdx=-1, bestDist=.28
+  pool.forEach((p,pi)=>{
+   const dist=Math.hypot(p[9].x-h[9].x,p[9].y-h[9].y)
+   if(dist<bestDist){bestDist=dist;bestIdx=pi}
+  })
+  if(bestIdx<0)return h
+  const p=pool.splice(bestIdx,1)[0]
+  const k=mode==='drums'?.46:.55, kx=Math.abs(h[9].x-p[9].x)>.12?.22:k
+  return h.map((pt,j)=>({x:p[j].x+(pt.x-p[j].x)*kx,y:p[j].y+(pt.y-p[j].y)*k,z:pt.z}))
  })
  prevRaw=out
  return out
