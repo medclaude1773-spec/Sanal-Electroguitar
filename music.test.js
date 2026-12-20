@@ -1,0 +1,61 @@
+const test=require('node:test')
+const assert=require('node:assert/strict')
+const {positions,pitch,hz,chords,detect,identify,gestures}=require('./www/music')
+const sorted=a=>a.slice().sort((x,y)=>x-y)
+
+// Compute only the bins used by detect, with the browser's Blackman window.
+function spectrum(tones,rate=48000){
+ const size=16384, bins=new Float32Array(size/2).fill(-Infinity)
+ const samples=Float64Array.from({length:size},(_,i)=>{
+   const phase=2*Math.PI*i/size
+   return tones.reduce((v,[freq,amp])=>v+amp*Math.sin(2*Math.PI*i*freq/rate),0)*
+     (.42-.5*Math.cos(phase)+.08*Math.cos(2*phase))
+ })
+ for(let k=1;k*rate/size<520;k++){
+   const delta=2*Math.PI*k/size
+   let x=0,y=0
+   for(let j=0;j<size;j++){
+     x+=samples[j]*Math.cos(j*delta)
+     y+=samples[j]*Math.sin(j*delta)
+   }
+   bins[k]=20*Math.log10(Math.hypot(x,y)/size)
+ }
+ return bins
+}
+test('sessizlik',()=>assert.deepEqual(detect(spectrum([]),48000),[]))
+test('tek nota',()=>assert.deepEqual(detect(spectrum([[440,.3]]),48000),[69]))
+test('kalın Mi ve harmonikleri',()=>{
+ const tones=[.4,.19,.1,.06,.04].map((a,i)=>[hz(40)*(i+1),a])
+ assert.deepEqual(detect(spectrum(tones),48000),[40])
+})
+const expected=[[40,47,52,55,59,64],[45,52,57,60,64],[50,57,62,66]]
+chords.forEach(({tab,name},i)=>test(name,()=>{
+ const notes=expected[i]
+ assert.deepEqual(sorted(positions(tab).map(pitch)),notes)
+ for(const rate of [44100,48000]){
+   const result=detect(spectrum(notes.map(n=>[hz(n),.12]),rate),rate)
+   assert.deepEqual(sorted(result),notes)
+   assert.equal(identify(result),name)
+ }
+}))
+test('iki el, sıra değişimi, kısa kayıp, bağımsız bırakma',()=>{
+ let tracks=[], events=[]
+ function hand(x,closed=[]){
+   const h=Array.from({length:21},()=>({x,y:.3}))
+   h[9].y=.5
+   for(const tip of [8,12])if(!closed.includes(tip))h[tip].y=.5+tip/100
+   return h
+ }
+ function frame(t,...hands){
+   tracks=gestures(hands,tracks,t,(x,y)=>Math.round(y), (id,p)=>events.push(p),id=>events.push(-id.target))
+ }
+ frame(0,hand(.2),hand(.8))
+ frame(50,hand(.8,[8]),hand(.2,[8,12]))
+ frame(100)
+ frame(150,hand(.2,[8,12]),hand(.8,[8]))
+ assert.deepEqual(events,[365,365,391])
+ frame(200,hand(.2,[8]),hand(.8,[8]))
+ assert.deepEqual(events,[365,365,391,-391])
+ frame(550)
+ assert.deepEqual(events.slice(4),[-365,-365])
+})
