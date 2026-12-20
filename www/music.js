@@ -10,10 +10,21 @@ function positions(tab) {
 const pitch = ({s,f}) => tuning[s]+f
 const hz = n => 440*2**((n-69)/12)
 const difference = (a,b) => [...new Set(a)].filter(n=>!b.includes(n))
+const chordLibrary = [
+  {name:'Mi minör', classes:[4,7,11]},
+  {name:'La minör', classes:[0,4,9]},
+  {name:'Re majör', classes:[2,6,9]},
+  {name:'Do majör', classes:[0,4,7]},
+  {name:'Fa majör', classes:[0,5,9]},
+  {name:'Sol majör', classes:[2,7,11]},
+  {name:'La majör', classes:[1,4,9]},
+  {name:'Mi majör', classes:[4,8,11]},
+  {name:'Re minör', classes:[2,5,9]},
+  {name:'Si minör', classes:[2,6,11]}
+]
 function identify(notes) {
   const classes = notes.map(n=>n%12)
-  return chords.find(({tab})=>{
-    const target = positions(tab).map(p=>pitch(p)%12)
+  return chordLibrary.find(({classes:target})=>{
     return !difference(classes,target).length && !difference(target,classes).length
   })?.name
 }

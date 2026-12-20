@@ -79,6 +79,10 @@ test('arp üst Do ve bağlama açık telleri',()=>{
  for(const notes of [[60,64,67,72],[50,55,57]]){
    assert.deepEqual(sorted(detect(spectrum(notes.map(n=>[hz(n),.15])),48000,72)),notes)
  }
+ assert.equal(identify([60,64,67]),'Do majör')
+ assert.equal(identify([65,69,72]),'Fa majör')
+ assert.equal(identify([62,67,71]),'Sol majör')
+ assert.equal(identify([64,67,71]),'Mi minör')
 })
 test('bateri örnekleri ve eşzamanlı bas davul ile hi-hat',()=>{
  const ac={sampleRate:48000,createBuffer(_,size){

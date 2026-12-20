@@ -1,5 +1,9 @@
 name: Windows x64
-on: [pull_request]
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -22,5 +26,9 @@ jobs:
           tar -xzf mediapipe-hands-0.4.1675469240.tgz -C www/mp --strip-components=1
           if (!(Test-Path www/mp/hands.js)) { throw "MediaPipe missing" }
       - run: go build -trimpath -o Sanal-Gitar.exe main.go
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sanal-Gitar-windows-x64
+          path: Sanal-Gitar.exe
       - run: npm install --no-save playwright@1.56.1
       - run: node smoke.cjs
