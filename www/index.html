@@ -6,7 +6,7 @@ aside{min-width:0}h1{font-size:32px}#guide,#feedback,#heard{white-space:pre-line
 <main><section><video muted playsinline id=vid></video><canvas id=board width=1120 height=630></canvas>
 <div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=55></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-5></label><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label></div>
 <div class=row><label>Perde <select id=keyFret><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><input type=checkbox id=latch> Fareyle telleri tut</label><button id=clear>Telleri bırak</button></div>
-<p id=keys>1–6 ile tel çal. A, S, D ile Mi minör, La minör, Re majör dene.</p><p id=status>Klavye üzerindeki noktalara tıkla veya kamerayı açıp ellerini göster.</p></section>
+<div class=row id=combos></div><p id=keys>1–6 ile tel çal. A, S, D ile Mi minör, La minör, Re majör dene.</p><p id=status>Klavye üzerindeki noktalara tıkla veya kamerayı açıp ellerini göster.</p></section>
 <aside><small style="color:#90efcc">DERS ASİSTANI</small><p id=coach aria-live=polite></p><div class=row><button id=say>Sesli anlat</button><button id=align>Elime hizala</button></div><label><input type=checkbox id=auto checked> Doğru notada ilerle</label><small>ÇALIŞMA SEÇ</small><select id=lesson><option>01 · İlk dört perde</option><option>02 · Mi minör riff</option><option>03 · Re majör arpej</option><option>04 · Akorlar</option></select><h1 id=note></h1><p id=guide></p><p id=feedback></p><p id=heard></p><div id=seq></div><button class=hot id=play>▶ Dersi oynat</button><div class=row><button id=prev>←</button><button id=listen>Dinle</button><button id=next>→</button></div><label>Tempo <input id=bpm type=range min=35 max=140 value=60> <span id=tempo>60</span> BPM</label><p id=hint></p></aside></main>
 <details open><summary>Nasıl çalışılır?</summary><p id=help>Üst çizgi ince Mi, alt çizgi kalın Mi. TAB sayıları perdeyi gösterir. 0 açık teldir. Yeşil hedefi takip et. Dersi durdurup ok tuşlarıyla adım adım ilerle.</p><p>Kamerayı açıp yatay cetveli eline hizala. Havada çal modunda bir veya birkaç parmak ucunu bir tele getir ve aynı elin başparmağıyla birleştir. Tekrar çalmak için aç. Mikrofonla nota ve akor denemelerinde kulaklık kullan. Görüntü ve ses bu cihazda işlenir, kaydedilmez.</p></details><br>
 <script src=instruments.js></script><script src=music.js></script><script src=mp/hands.js></script><script>
@@ -31,6 +31,15 @@ $('instrument').onchange=e=>{
  $('lesson').innerHTML=kit?kit.lessons.map(l=>'<option>'+l.name+'</option>').join(''):guitarOptions
  $('help').textContent=kit?.help??guitarHelp
  $('keys').textContent=kit?'1–'+base.length+' ile çal. A, S ve D ile birlikte çalma örneklerini dene.':guitarKeys
+ $('combos').replaceChildren()
+ if(mode==='drums'){
+   for(const [k,title] of ['Bas + hi-hat','Trampet + hi-hat'].entries()){
+     const button=document.createElement('button')
+     button.textContent=title
+     button.onclick=()=>playNotes('combo',positions(kit.lessons[2].steps[k]))
+     $('combos').append(button)
+   }
+ }
  $('keyFret').value=0
  $('keyFret').parentElement.hidden=['drums','harp'].includes(mode)
  $('rev').checked=false
@@ -53,7 +62,7 @@ function feedback(notes){
  return (mode==='drums'?'':identify(notes)||'')+'\nEksik · '+list(difference(expected,notes))+'\nFazla · '+list(difference(notes,expected))
 }
 function report(){
- const active=[...voices.values()].filter(v=>!v.preview)
+ const active=[...voices.values()].filter(v=>!v.preview && v.time!==-Infinity)
  $('feedback').textContent='Çalınan · '+(active.map(describe).join('\n')||'—')+'\n'+feedback(active.map(valueOfNote))
  $('heard').textContent=audioStream?'Mikrofon · '+(heard.map(label).join(', ')||'Sessizlik')+'\n'+feedback(heard):''
 }
@@ -140,7 +149,7 @@ function step(i,hear=true){
  $('hint').textContent=kit?.help??tips[j]
  $('seq').innerHTML=steps.map((s,k)=>'<button class="'+(k===index?'on':'')+'" onclick="step('+k+')">'+(s.tab?(kit?k+1:s.tab):kit?s[0]:s[1])+'</button>').join('')
  if(item.tab)$('coach').textContent='Yeşil hedefleri birlikte çal. Eksik ve fazla notaları aşağıda kontrol et.'
- else if(kit)$('coach').textContent=describe(targets[0])+'. Yeşil hedefe tıkla veya '+(st+1)+' tuşuna bas.'
+ else if(kit)$('coach').textContent=describe(targets[0])+'. Yeşil hedefe tıkla veya '+(mode==='baglama'?fret+'. perdeyi seçip ':'')+(st+1)+' tuşuna bas.'
  else instruct()
  report()
  if(hear){release('preview');playNotes('preview',targets,true)}
