@@ -52,43 +52,70 @@ function detect(db, rate, highest=71) {
     if(roots.some(root=>{
       const k=Math.round(peak.freq/root.freq)
       return k>=2 && Math.abs(peak.freq-k*root.freq)<Math.max(2,peak.freq*.012)
-        && peak.mid<root.mid-4
+        && peak.mid<root.mid-3
     })) continue
     roots.push(peak)
   }
   return [...new Set(roots.sort((a,b)=>b.mid-a.mid).map(p=>p.n))].slice(0,6)
 }
 
-function gestures(hands, tracks, now, locate, press, release) {
+function angle3D(a, b, c) {
+  const v1x=a.x-b.x, v1y=a.y-b.y, v1z=(a.z??0)-(b.z??0)
+  const v2x=c.x-b.x, v2y=c.y-b.y, v2z=(c.z??0)-(b.z??0)
+  const m1=Math.hypot(v1x,v1y,v1z), m2=Math.hypot(v2x,v2y,v2z)
+  if(m1<1e-6 || m2<1e-6) return 180
+  const dot=Math.max(-1,Math.min(1,(v1x*v2x+v1y*v2y+v1z*v2z)/(m1*m2)))
+  return Math.acos(dot)*180/Math.PI
+}
+
+function fingerCurl(h, tip, worldHand) {
+  if(worldHand && worldHand[tip] && worldHand[tip-1] && worldHand[tip-2] && worldHand[tip-3] && worldHand[0]){
+    const pipAng=angle3D(worldHand[tip-3],worldHand[tip-2],worldHand[tip-1])
+    const dipAng=angle3D(worldHand[tip-2],worldHand[tip-1],worldHand[tip])
+    const mcpAng=angle3D(worldHand[0],worldHand[tip-3],worldHand[tip-2])
+    const bent=pipAng<142 || dipAng<145 || (pipAng+dipAng)/2<148
+    const released=pipAng>154 && dipAng>152
+    const amount=Math.max(0,Math.min(1,(168-Math.min(pipAng,dipAng,mcpAng*.96))/36))
+    return {bent,released,amount}
+  }
+  const d=(a,b)=>Math.hypot((h[a].x-h[b].x)*1120,(h[a].y-h[b].y)*630)
+  const mcp=tip-3, pip=tip-2
+  const seg=d(mcp,pip)+d(pip,tip)
+  const ext=seg>1?d(mcp,tip)/seg:0
+  const reach=d(0,tip)/Math.max(1,d(0,mcp))
+  const bent=ext<.74 || reach<1.38
+  const released=ext>.80 && reach>1.50
+  const amount=bent?1:Math.max(0,Math.min(1,Math.max((.88-ext)/.14,(1.62-reach)/.24)))
+  return {bent,released,amount}
+}
+
+function gestures(hands, tracks, now, locate, press, release, worldHands=[]) {
   const remaining = tracks.slice(), fresh=[]
-  for(const h of hands){
-    const wrist=h[0]
+  hands.forEach((h,idx)=>{
+    const wrist=h[0], wh=worldHands[idx]
     const distance=t=>Math.hypot(t.wrist.x-wrist.x,t.wrist.y-wrist.y)
     remaining.sort((a,b)=>distance(a)-distance(b))
     const track=remaining.length && distance(remaining[0])<.21 && now-remaining[0].time<300
       ? remaining.shift() : {fingers:{}}
-    const d=(a,b)=>Math.hypot((h[a].x-h[b].x)*1120,(h[a].y-h[b].y)*630)
     for(const tip of [8,12,16,20]){
       const finger=track.fingers[tip]??={}
-      const mcp=tip-3, pip=tip-2
-      const seg=d(mcp,pip)+d(pip,tip)
-      const ext=seg>1?d(mcp,tip)/seg:0
-      const reach=d(0,tip)/Math.max(1,d(0,mcp))
-      if(ext>.80 && reach>1.50){
+      const curl=fingerCurl(h,tip,wh)
+      finger.curl=curl.amount
+      if(curl.released){
         if(finger.down) release(finger)
         finger.down=false
         finger.target=locate((1-h[tip].x)*1120,h[tip].y*630)
-      } else if((ext<.74 || reach<1.38) && finger.target && !finger.down){
+      } else if(curl.bent && finger.target && !finger.down){
         finger.down=true
         press(finger,finger.target)
       }
     }
     fresh.push(Object.assign(track,{wrist,time:now}))
-  }
+  })
   for(const track of remaining){
     if(now-track.time<300) fresh.push(track)
     else for(const finger of Object.values(track.fingers)) if(finger.down) release(finger)
   }
   return fresh
 }
-if(typeof module!=='undefined') module.exports={positions,pitch,hz,chords,detect,identify,gestures}
+if(typeof module!=='undefined') module.exports={positions,pitch,hz,chords,detect,identify,gestures,angle3D,fingerCurl}

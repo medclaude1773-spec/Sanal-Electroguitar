@@ -1,3 +1,5 @@
 *.exe
 www/mp/
+www/mp-pose/
 mediapipe-hands-*.tgz
+mediapipe-pose-*.tgz

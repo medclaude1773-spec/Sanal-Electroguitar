@@ -1,6 +1,6 @@
 const test=require('node:test')
 const assert=require('node:assert/strict')
-const {positions,pitch,hz,chords,detect,identify,gestures}=require('./www/music')
+const {positions,pitch,hz,chords,detect,identify,gestures,angle3D,fingerCurl}=require('./www/music')
 const sorted=a=>a.slice().sort((x,y)=>x-y)
 
 // Compute only the bins used by detect, with the browser's Blackman window.
@@ -129,4 +129,39 @@ test('Karplus-Strong elektro gitar tel sentezi',()=>{
    assert.ok(data.every(x=>Math.abs(x)<=1))
    assert.ok(data.some(x=>Math.abs(x)>.2))
  }
+})
+
+for(const rate of [44100,48000]){
+ for(const [notes,levels] of [[[40],[1]],[[40,47],[1,1]],[[40,47],[1,.27]],[[50,57,62,66],[1,1,1,1]]]){
+   test('Gitar harmonikleri '+rate+' Hz '+notes+' seviye '+levels,()=>{
+     const tones=notes.flatMap((n,j)=>[1,.42,.23,.12,.07,.05].map((a,i)=>[hz(n)*(i+1),.12*a*levels[j]]))
+     const heard=detect(spectrum(tones,rate),rate)
+     assert.deepEqual(sorted(heard),notes)
+     assert.equal(identify(heard),notes.length===4?'Re majör':undefined)
+   })
+ }
+}
+
+test('3D dünya koordinatlarıyla Z ekseninde parmak bükme algılama',()=>{
+ assert.equal(Math.round(angle3D({x:1,y:0,z:0},{x:0,y:0,z:0},{x:0,y:1,z:0})),90)
+ assert.equal(Math.round(angle3D({x:0,y:0,z:0},{x:0,y:1,z:0},{x:0,y:2,z:0})),180)
+ const flat2d=Array.from({length:21},(_,i)=>({x:.5,y:.8-(i%4)*.08,z:0}))
+ flat2d[0]={x:.5,y:.9,z:0}; flat2d[5]={x:.5,y:.72,z:0}; flat2d[6]={x:.5,y:.64,z:0}; flat2d[7]={x:.5,y:.56,z:0}; flat2d[8]={x:.5,y:.48,z:0}
+ const makeWorld=(bent)=>{
+  const w=Array.from({length:21},()=>({x:0,y:0,z:0}))
+  w[0]={x:0,y:.09,z:0}
+  w[5]={x:0,y:.03,z:0}
+  w[6]={x:0,y:0,z:0}
+  w[7]=bent?{x:0,y:-.015,z:-.025}:{x:0,y:-.025,z:-.002}
+  w[8]=bent?{x:0,y:.005,z:-.045}:{x:0,y:-.05,z:-.004}
+  return w
+ }
+ const events=[]
+ let tracks=[]
+ tracks=gestures([flat2d],tracks,100,()=>({s:0,f:1}),(f,p)=>events.push(['press',p]),()=>events.push(['release']),[makeWorld(false)])
+ assert.deepEqual(events,[])
+ tracks=gestures([flat2d],tracks,130,()=>({s:0,f:1}),(f,p)=>events.push(['press',p]),()=>events.push(['release']),[makeWorld(true)])
+ assert.deepEqual(events,[['press',{s:0,f:1}]])
+ tracks=gestures([flat2d],tracks,160,()=>({s:0,f:1}),(f,p)=>events.push(['press',p]),()=>events.push(['release']),[makeWorld(false)])
+ assert.deepEqual(events,[['press',{s:0,f:1}],['release']])
 })
