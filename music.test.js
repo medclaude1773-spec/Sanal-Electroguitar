@@ -59,6 +59,21 @@ test('iki el, sıra değişimi, kısa kayıp, bağımsız bırakma',()=>{
  frame(550)
  assert.deepEqual(events.slice(4),[-365,-365])
 })
+test('parmak bükme hareketiyle başparmağa değmeden tetikleme',()=>{
+ let tracks=[], events=[]
+ function bentHand(bent){
+   const h=Array.from({length:21},()=>({x:.5,y:.5}))
+   h[0]={x:.5,y:.7}; h[9]={x:.5,y:.5}; h[4]={x:.2,y:.6}
+   h[5]={x:.45,y:.5}; h[8]=bent?{x:.45,y:.42}:{x:.45,y:.3}
+   return h
+ }
+ tracks=gestures([bentHand(false)],tracks,0,(x,y)=>({s:0,f:1}),(f,p)=>events.push(p.f),()=>events.push(-1))
+ assert.deepEqual(events,[])
+ tracks=gestures([bentHand(true)],tracks,50,(x,y)=>({s:0,f:1}),(f,p)=>events.push(p.f),()=>events.push(-1))
+ assert.deepEqual(events,[1])
+ tracks=gestures([bentHand(false)],tracks,100,(x,y)=>({s:0,f:1}),(f,p)=>events.push(p.f),()=>events.push(-1))
+ assert.deepEqual(events,[1,-1])
+})
 
 const {kits,kitHit,kitPosition,drumBuffer,drumHits}=require('./www/instruments')
 for(const [mode,kit] of Object.entries(kits)){

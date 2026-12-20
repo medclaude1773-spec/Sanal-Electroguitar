@@ -1,43 +1,75 @@
 <!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sanal Gitar • Gitar Atölyesi</title>
 <style>
 *{box-sizing:border-box}
-body{background:#030705;background-image:radial-gradient(circle at 20% 0%,rgba(0,255,157,.12),transparent 45%),radial-gradient(circle at 85% 95%,rgba(0,210,120,.09),transparent 45%),linear-gradient(rgba(0,255,157,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,157,.025) 1px,transparent 1px);background-size:100% 100%,100% 100%,28px 28px,28px 28px;color:#e6fff4;font:16px 'Segoe UI',sans-serif;margin:0 auto;max-width:1280px;padding:2vw}
-header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-header{justify-content:space-between;border-bottom:1px solid rgba(0,255,157,.18);padding-bottom:12px}
-b{letter-spacing:5px;font-size:22px;color:#b8ffe6;text-shadow:0 0 14px rgba(0,255,157,.55)}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#020604;color:#e6fff4;font:15px 'Segoe UI',sans-serif}
+body{display:flex;align-items:center;justify-content:center;background-image:radial-gradient(circle at 50% 45%,rgba(0,255,157,.09),transparent 65%),linear-gradient(rgba(0,255,157,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,157,.025) 1px,transparent 1px);background-size:100% 100%,28px 28px,28px 28px}
+video{display:none}
+#stage{position:relative;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center}
+#board{width:min(100vw,calc(100vh * 16 / 9));height:min(100vh,calc(100vw * 9 / 16));display:block;touch-action:none;background:radial-gradient(ellipse at 45% 45%,#051b12,#020604 75%);box-shadow:0 0 42px rgba(0,255,157,.12)}
+header{position:fixed;top:12px;left:16px;right:16px;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;pointer-events:none}
+header>*{pointer-events:auto}
+.hud-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(2,10,7,.72);backdrop-filter:blur(10px);border:1px solid rgba(0,255,157,.28);border-radius:14px;padding:8px 14px;box-shadow:0 0 22px rgba(0,255,157,.1)}
+b{letter-spacing:4px;font-size:18px;color:#b8ffe6;text-shadow:0 0 12px rgba(0,255,157,.6)}
 b:before{content:'≋ ';color:#00ff9d}
-small,p,label{color:#86bfa6;line-height:1.5}
-button,select,a{font:inherit;background:rgba(6,20,14,.92);border:1px solid rgba(0,255,157,.32);color:#e6fff4;border-radius:11px;padding:11px 15px;cursor:pointer;text-decoration:none;transition:border-color .15s,box-shadow .15s,background .15s}
-button:hover,select:hover,a:hover{border-color:#00ff9d;box-shadow:0 0 14px rgba(0,255,157,.28)}
-.hot,button.on{background:#00ff9d;color:#03150d;border-color:#5bffbe;font-weight:700;box-shadow:0 0 18px rgba(0,255,157,.45)}
-main{display:grid;grid-template-columns:3fr 1fr;gap:18px;margin:22px 0}
-section,aside,details{background:rgba(5,15,11,.88);border:1px solid rgba(0,255,157,.2);box-shadow:0 0 28px rgba(0,255,157,.07),inset 0 0 24px rgba(0,255,157,.04);border-radius:20px;padding:18px}
-canvas{width:100%;display:block;border-radius:14px;border:1px solid rgba(0,255,157,.32);box-shadow:0 0 26px rgba(0,255,157,.14),inset 0 0 40px rgba(0,255,157,.06);background:radial-gradient(ellipse at 35% 40%,#072318,#020604 72%);margin-bottom:16px;touch-action:none}
-aside{display:flex;flex-direction:column;gap:12px;min-width:0}
-h1{font-size:32px;margin:0;color:#00ff9d;text-shadow:0 0 16px rgba(0,255,157,.5)}
-h2,p{margin:0}
-input{accent-color:#00ff9d;vertical-align:middle;max-width:125px}
+#hudNote{font-size:14px;font-weight:600;color:#00ff9d;padding-left:10px;border-left:1px solid rgba(0,255,157,.25)}
+button,select,a{font:inherit;background:rgba(4,16,11,.88);border:1px solid rgba(0,255,157,.35);color:#e6fff4;border-radius:10px;padding:8px 13px;cursor:pointer;text-decoration:none;transition:border-color .15s,box-shadow .15s,background .15s}
+button:hover,select:hover,a:hover{border-color:#00ff9d;box-shadow:0 0 14px rgba(0,255,157,.3)}
+.hot,button.on{background:#00ff9d;color:#03150d;border-color:#5bffbe;font-weight:700;box-shadow:0 0 16px rgba(0,255,157,.45)}
+#status{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:20;margin:0;background:rgba(2,10,7,.76);backdrop-filter:blur(8px);border:1px solid rgba(0,255,157,.26);border-radius:999px;padding:7px 16px;font-size:13px;color:#8effd0;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+#drawer{position:fixed;top:68px;right:14px;bottom:14px;width:345px;max-width:calc(100vw - 28px);z-index:25;overflow-y:auto;background:rgba(3,12,9,.92);backdrop-filter:blur(14px);border:1px solid rgba(0,255,157,.3);border-radius:18px;padding:16px;box-shadow:0 0 34px rgba(0,255,157,.16);display:none;flex-direction:column;gap:11px}
+body.panel-open #drawer{display:flex}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+small,p,label{color:#86bfa6;line-height:1.45;margin:0}
+h1{font-size:28px;margin:0;color:#00ff9d;text-shadow:0 0 14px rgba(0,255,157,.5)}
+input{accent-color:#00ff9d;vertical-align:middle;max-width:115px}
 #seq{display:flex;flex-wrap:wrap;gap:5px}
-#seq button{flex:1;padding:10px 5px}
-summary{cursor:pointer;color:#b8ffe6}
-a{display:inline-block;margin:6px 4px 0 0}
-#status{margin-top:14px;color:#5bffbe}
-#guide,#feedback,#heard{white-space:pre-line;font-size:14px}
+#seq button{flex:1;padding:8px 5px}
+#guide,#feedback,#heard{white-space:pre-line;font-size:13px}
 #feedback{color:#00ff9d}
 #heard{color:#8effd0}
-video{display:none}
-@media(max-width:850px){main{grid-template-columns:1fr}}
+details{background:rgba(4,16,11,.6);border:1px solid rgba(0,255,157,.18);border-radius:12px;padding:10px 12px}
+summary{cursor:pointer;color:#b8ffe6;font-weight:600}
+hr{border:0;border-top:1px solid rgba(0,255,157,.18);margin:4px 0;width:100%}
+@media(max-width:720px){header{top:8px;left:8px;right:8px}.hud-group{padding:6px 10px}b{font-size:15px;letter-spacing:2px}#hudNote{display:none}}
 </style>
-<header><b>SANAL GİTAR</b><small>MÜZİK ATÖLYESİ &nbsp; / &nbsp; 01</small><nav><label>Çalgı <select id=instrument><option value=guitar>Elektro gitar</option><option value=drums>Bateri</option><option value=baglama>Bağlama</option><option value=harp>Arp</option></select></label><button id=cam>Kamerayı aç</button><button id=mic>Mikrofonu aç</button></nav></header>
-<main><section><video muted playsinline id=vid></video><canvas id=board width=1120 height=630></canvas>
-<div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=55></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-5></label><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label></div>
-<div class=row><label>Perde <select id=keyFret><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><input type=checkbox id=latch> Fareyle telleri tut</label><button id=clear>Telleri bırak</button></div>
-<div class=row id=combos></div><p id=keys>1–6 ile tel çal. A, S, D ile Mi minör, La minör, Re majör dene.</p><p id=status>Klavye üzerindeki noktalara tıkla veya kamerayı açıp ellerini göster.</p></section>
-<aside><small style="color:#90efcc">DERS ASİSTANI</small><p id=coach aria-live=polite></p><div class=row><button id=say>Sesli anlat</button><button id=align>Elime hizala</button></div><label><input type=checkbox id=auto checked> Doğru notada ilerle</label><small>ÇALIŞMA SEÇ</small><select id=lesson><option>01 · İlk dört perde</option><option>02 · Mi minör riff</option><option>03 · Re majör arpej</option><option>04 · Akorlar</option></select><h1 id=note></h1><p id=guide></p><p id=feedback></p><p id=heard></p><div id=seq></div><button class=hot id=play>▶ Dersi oynat</button><div class=row><button id=prev>←</button><button id=listen>Dinle</button><button id=next>→</button></div><label>Tempo <input id=bpm type=range min=35 max=140 value=60> <span id=tempo>60</span> BPM</label><p id=hint></p></aside></main>
-<details open><summary>Nasıl çalışılır?</summary><p id=help>Üst çizgi ince Mi, alt çizgi kalın Mi. TAB sayıları perdeyi gösterir. 0 açık teldir. Yeşil hedefi takip et. Dersi durdurup ok tuşlarıyla adım adım ilerle.</p><p>Kamerayı açıp yatay cetveli eline hizala. Havada çal modunda bir veya birkaç parmak ucunu bir tele getir ve aynı elin başparmağıyla birleştir. Tekrar çalmak için aç. Mikrofonla nota ve akor denemelerinde kulaklık kullan. Görüntü ve ses bu cihazda işlenir, kaydedilmez.</p></details><br>
+<header>
+  <div class=hud-group><b>SANAL GİTAR</b><span id=hudNote>Ayna Modu</span></div>
+  <div class=hud-group>
+    <button id=cam>Kamerayı aç</button>
+    <button id=mic>Mikrofonu aç</button>
+    <button id=hudSay>🔊 Anlat</button>
+    <button id=panelBtn>Dersler / Ayarlar</button>
+  </div>
+</header>
+<div id=stage><video muted playsinline id=vid></video><canvas id=board width=1120 height=630></canvas></div>
+<p id=status>Kamerayı aç — parmağını bük veya telleri tara, ayna yansıması gibi çal.</p>
+<aside id=drawer>
+  <div class=row style="justify-content:space-between"><small style="color:#00ff9d;font-weight:700">DERS ASİSTANI</small><button id=closeDrawer style="padding:4px 10px">✕</button></div>
+  <label>Çalgı <select id=instrument><option value=guitar>Elektro gitar</option><option value=drums>Bateri</option><option value=baglama>Bağlama</option><option value=harp>Arp</option></select></label>
+  <small>ÇALIŞMA SEÇ</small>
+  <select id=lesson><option>01 · İlk dört perde</option><option>02 · Mi minör riff</option><option>03 · Re majör arpej</option><option>04 · Akorlar</option></select>
+  <h1 id=note></h1>
+  <p id=coach aria-live=polite></p>
+  <div class=row><button id=say>Sesli anlat</button><button id=align>Elime hizala</button></div>
+  <label><input type=checkbox id=auto checked> Doğru notada ilerle</label>
+  <p id=guide></p><p id=feedback></p><p id=heard></p>
+  <div id=seq></div>
+  <button class=hot id=play>▶ Dersi oynat</button>
+  <div class=row><button id=prev>←</button><button id=listen>Dinle</button><button id=next>→</button></div>
+  <label>Tempo <input id=bpm type=range min=35 max=140 value=60> <span id=tempo>60</span> BPM</label>
+  <p id=hint></p>
+  <hr>
+  <div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=55></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-5></label></div>
+  <div class=row><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label></div>
+  <div class=row><label>Perde <select id=keyFret><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label><label><input type=checkbox id=latch> Fareyle telleri tut</label><button id=clear>Telleri bırak</button></div>
+  <div class=row id=combos></div>
+  <p id=keys>1–6 ile tel çal. A, S, D ile Mi minör, La minör, Re majör dene.</p>
+  <details><summary>Nasıl çalışılır?</summary><p id=help>Üst çizgi ince Mi, alt çizgi kalın Mi. TAB sayıları perdeyi gösterir. 0 açık teldir. Yeşil hedefi takip et.</p><p>Kamerayı açınca kendini ve gitarı ayna yansıması gibi görürsün. Parmağını bükerek veya başparmağınla birleştirerek tele bas, ya da diğer elinle gitar gövdesi üzerinde telleri tara. Görüntü ve ses cihazda işlenir.</p></details>
+</aside>
 <script src=instruments.js></script><script src=music.js></script><script src=mp/hands.js></script><script>
 const $=id=>document.getElementById(id),c=$('board'),ctx=c.getContext('2d'),v=$('vid'),names='Do Do♯ Re Re♯ Mi Fa Fa♯ Sol Sol♯ La La♯ Si'.split(' '),nameOf=n=>names[n%12]+(Math.floor(n/12)-1),lessons=[['11','12','13','14','14','13','12','11'],['60','60','63','50','52','50','63','60'],['40','32','23','12','23','32','40','32']],tips=['İşaret, orta, yüzük ve serçe parmaklarını sırayla kullan. Her seste aynı süreyi koru.','Kalın Mi telinden La teline geçerken önceki teli sustur.','Re akorunu tut. 3. telde işaret, 2. telde yüzük, 1. telde orta parmak. Telleri tek tek çal.']
 let index=0,steps,st,fret,ac,timer,stream,model,points=[],audioStream,raf,targets=[],heard=[],master
+const stringShake=[0,0,0,0,0,0], strumSparks=[]
 lessons.push(chords)
 tips.push('Kalın telden inceye doğru oku. x işaretli telleri çalma. Her akorda tüm yeşil noktaları birlikte çal.')
 let mode='guitar',kit,base=tuning
@@ -45,6 +77,14 @@ const guitarOptions=$('lesson').innerHTML,guitarHelp=$('help').textContent,guita
 const valueOfNote=({s,f})=>base[s]+f
 const label=n=>kit?.labels?.[n]??nameOf(n)
 const voices=new Map()
+$('panelBtn').onclick=()=>{document.body.classList.toggle('panel-open');$('panelBtn').classList.toggle('on',document.body.classList.contains('panel-open'))}
+$('closeDrawer').onclick=()=>{$('panelBtn').click()}
+$('hudSay').onclick=()=>$('say').click()
+function unlockAudio(){
+ ac??=new AudioContext()
+ if(ac.state==='suspended')ac.resume().catch(()=>{})
+}
+for(const ev of ['pointerdown','click','keydown'])window.addEventListener(ev,unlockAudio,{passive:true})
 $('instrument').onchange=e=>{
  stop()
  resetHands()
@@ -91,6 +131,8 @@ function report(){
  const active=[...voices.values()].filter(v=>!v.preview && v.time!==-Infinity)
  $('feedback').textContent='Çalınan · '+(active.map(describe).join('\n')||'—')+'\n'+feedback(active.map(valueOfNote))
  $('heard').textContent=audioStream?'Mikrofon · '+(heard.map(label).join(', ')||'Sessizlik')+'\n'+feedback(heard):''
+ const ch=identify(active.map(valueOfNote))
+ $('hudNote').textContent=active.length?(ch?ch+' · ':'')+active.map(v=>label(valueOfNote(v))).join(' '):'Hedef: '+$('note').textContent
 }
 function mute(s){
  const voice=voices.get(s)
@@ -109,14 +151,24 @@ function clearStrings(){for(const s of voices.keys())mute(s);report()}
 $('clear').onclick=clearStrings
 function playNotes(owner,notes,preview=false){
  ac??=new AudioContext()
- ac.resume()
+ if(ac.state==='suspended')ac.resume().catch(()=>{})
+ if(ac.state==='suspended'&&stream)$('status').textContent='Sesi etkinleştirmek için ekrana bir kez tıkla.'
  if(!master){
-   master=ac.createWaveShaper()
-   master.curve=Float32Array.from({length:2049},(_,i)=>.95*Math.tanh((i-1024)/640))
-   master.connect(ac.destination)
+   const drive=ac.createWaveShaper()
+   drive.curve=Float32Array.from({length:2049},(_,i)=>Math.tanh((i-1024)/280))
+   const cab=ac.createBiquadFilter()
+   cab.type='lowpass'
+   cab.frequency.value=2600
+   cab.Q.value=1.2
+   const comp=ac.createDynamicsCompressor()
+   comp.threshold.value=-10
+   comp.ratio.value=8
+   drive.connect(cab).connect(comp).connect(ac.destination)
+   master=drive
  }
- const t=ac.currentTime
+ const t=ac.currentTime, nowMs=performance.now()
  for(const {s,f} of notes){
+   if(s>=0&&s<6)stringShake[s]=nowMs
    const prior=voices.get(s)
    if(prior && prior.f===f && !preview && !prior.preview && typeof owner==='object' && prior.camera){prior.owners.add(owner);continue}
    mute(s)
@@ -125,7 +177,7 @@ function playNotes(owner,notes,preview=false){
    if(mode==='drums'){
      o=ac.createBufferSource()
      o.buffer=drumBuffer(ac,s)
-     g.gain.value=.55
+     g.gain.value=.75
      o.connect(g).connect(master)
      voices.set(s,{s,f,o,g,owners:new Set([owner]),time:t,preview})
      o.onended=()=>{if(voices.get(s)?.o===o){voices.delete(s);report()}}
@@ -133,11 +185,11 @@ function playNotes(owner,notes,preview=false){
      continue
    }
    o=ac.createOscillator()
-   o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(9),new Float32Array(kit?.wave??[0,1,.5,.25,.12,.19,.07,.04,.02])))
+   o.setPeriodicWave(ac.createPeriodicWave(new Float32Array(9),new Float32Array(kit?.wave??[0,1,.65,.42,.28,.22,.14,.09,.05])))
    o.frequency.value=hz(base[s]+f)
    g.gain.setValueAtTime(0,t)
-   g.gain.linearRampToValueAtTime(.15,t+.008)
-   g.gain.exponentialRampToValueAtTime(.055,t+.8)
+   g.gain.linearRampToValueAtTime(.38,t+.008)
+   g.gain.exponentialRampToValueAtTime(.18,t+.8)
    o.connect(g).connect(master)
    voices.set(s,{s,f,o,g,owners:new Set([owner]),camera:typeof owner==='object',preview})
    o.start(t)
@@ -153,7 +205,7 @@ function playNotes(owner,notes,preview=false){
  const match=targets.length===1 ? notes.some(p=>p.s===st&&p.f===fret)
    : active.length===targets.length && targets.every(p=>active.some(v=>v.s===p.s&&v.f===p.f))
  if(match){
-   $('status').textContent='✓ '+$('note').textContent+' doğru'
+   $('status').textContent='✓ '+$('note').textContent+' doğru!'
    if($('auto').checked){
      if(index===steps.length-1)$('coach').textContent='Turu tamamladın! Tekrar için ilk kutuya tıkla.'
      else {
@@ -161,7 +213,7 @@ function playNotes(owner,notes,preview=false){
        step(index+1,false)
      }
    }
- }else $('status').textContent='Hedefle çaldığın telleri karşılaştır.'
+ }else $('status').textContent='Hedef: '+$('note').textContent+' · Parmağını bük veya telleri tara.'
 }
 function step(i,hear=true){
  const j=$('lesson').selectedIndex
@@ -203,20 +255,68 @@ function locate(x,y){let p=new DOMPoint(x,y).matrixTransform(world().inverse()),
 function instruct(extra=''){
 let finger=['Tele basmadan çal','İşaret parmağını kullan','Orta parmağını kullan','Yüzük parmağını kullan','Serçe parmağını kullan'][fret]
 if($('lesson').selectedIndex===2&&st===2)finger='İşaret parmağını kullan'
-$('coach').textContent=extra+'Hedef '+nameOf(base[st]+fret).replace('♯',' diyez ')+'. '+(st+1)+'. tel, '+(fret?fret+'. perde':'açık tel')+'. '+finger+'. Sanal modda parmak ucunu yeşil hedefe getirip başparmağınla birleştir.'
+$('coach').textContent=extra+'Hedef '+nameOf(base[st]+fret).replace('♯',' diyez ')+'. '+(st+1)+'. tel, '+(fret?fret+'. perde':'açık tel')+'. '+finger+'. Parmağını bük veya diğer elinle gövdeden telleri tara.'
 }
-$('say').onclick=()=>{stop();if(!window.speechSynthesis){$('status').textContent='Yazılı anlatımı kullan.';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance((targets.length>1?$('note').textContent+'. '+targets.map(describe).join('. ').replaceAll('♯',' diyez ')+'. ':'')+$('coach').textContent);u.lang='tr-TR';u.rate=.9;u.onerror=()=>$('status').textContent='Türkçe ses kullanılamadı. Yazılı adımları izle.';speechSynthesis.speak(u)}
-$('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve işaret parmağını göster.';return}
-$('angle').value=0;$('height').value=h[8].y*100-(kit?kitPosition(mode,st)[1]:Y(st))/6.3;$('status').textContent='Tel yüksekliği ayarlandı. Şimdi hedef perdeye yatay ilerle.'}
-let tracks=[]
+let cachedVoices=[]
+if(window.speechSynthesis){
+ cachedVoices=speechSynthesis.getVoices()
+ speechSynthesis.onvoiceschanged=()=>{cachedVoices=speechSynthesis.getVoices()}
+}
+$('say').onclick=()=>{
+ stop()
+ if(!window.speechSynthesis){$('status').textContent='Yazılı anlatımı kullan.';return}
+ const all=cachedVoices.length?cachedVoices:speechSynthesis.getVoices()
+ const trVoices=all.filter(v=>v.lang&&v.lang.toLowerCase().startsWith('tr'))
+ const voice=trVoices.find(v=>/natural|online/i.test(v.name))||trVoices[0]||all[0]
+ const text=(targets.length>1?$('note').textContent+'. '+targets.map(describe).join('. ').replaceAll('♯',' diyez ')+'. ':'')+$('coach').textContent
+ speechSynthesis.cancel()
+ speechSynthesis.resume()
+ const u=new SpeechSynthesisUtterance(text)
+ window.__u=u
+ if(voice)u.voice=voice
+ u.lang=voice?.lang||'tr-TR'
+ u.volume=1
+ u.rate=.95
+ u.onstart=()=>{$('status').textContent='Sesli anlatım okunuyor…'}
+ u.onend=()=>{$('status').textContent='Sesli anlatım tamamlandı.'}
+ u.onerror=()=>$('status').textContent='Türkçe ses kullanılamadı. Yazılı adımları izle.'
+ setTimeout(()=>speechSynthesis.speak(u),60)
+}
+$('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve elini göster.';return}
+$('angle').value=0;$('height').value=h[8].y*100-(kit?kitPosition(mode,st)[1]:Y(st))/6.3;$('status').textContent='Gitar eline hizalandı.'}
+let tracks=[], strumTracks=new Map()
 function track(hands){
  tracks=gestures(hands,tracks,performance.now(),locate,(finger,pos)=>{
    if($('air').checked)playNotes(finger,[pos])
  },release)
+ if(kit||!$('air').checked){strumTracks.clear();return}
+ const inv=world().inverse(), nowMs=performance.now()
+ const activeFrets=new Map()
+ for(const tr of tracks)for(const fg of Object.values(tr.fingers))if(fg.target)activeFrets.set(fg.target.s,fg.target.f)
+ hands.forEach((h,idx)=>{
+   const mx=(h[4].x+h[8].x)/2, my=(h[4].y+h[8].y)/2
+   const sx=(1-mx)*1120, sy=my*630
+   const p=new DOMPoint(sx,sy).matrixTransform(inv)
+   if(p.x>=38&&p.x<=235){
+     const prevY=strumTracks.get(idx)
+     if(prevY!==undefined){
+       for(let s=0;s<6;s++){
+         const y=Y(s)
+         if((prevY<y&&p.y>=y)||(prevY>y&&p.y<=y)){
+           const f=activeFrets.get(s)??0
+           playNotes('strum'+idx+s,[{s,f}])
+           setTimeout(()=>release('strum'+idx+s),240)
+           strumSparks.push({x:sx,y:sy,t:nowMs})
+         }
+       }
+     }
+     strumTracks.set(idx,p.y)
+   }else strumTracks.delete(idx)
+ })
 }
 function resetHands(){
  for(const track of tracks)for(const finger of Object.values(track.fingers))release(finger)
- tracks=[]
+ tracks=[];strumTracks.clear()
 }
 $('air').onchange=resetHands
 $('latch').onchange=clearStrings
@@ -289,96 +389,135 @@ function drawKit(time){
    }
  })
 }
-function draw(time){
- ctx.clearRect(0,0,1120,630)
- if(stream&&v.readyState>=2){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore();ctx.fillStyle='rgba(2,12,8,.42)';ctx.fillRect(0,0,1120,630)}
- else{for(let gx=0;gx<1120;gx+=40)line(gx,0,gx,630,'rgba(0,255,157,.045)',1);for(let gy=0;gy<630;gy+=40)line(0,gy,1120,gy,'rgba(0,255,157,.045)',1)}
- ctx.save();ctx.setTransform(world());if(kit)drawKit(time);else{
-  ctx.save()
-  ctx.shadowColor='#00ff9d';ctx.shadowBlur=22
-  // Full electric guitar body (fits cleanly inside x=22..320)
-  ctx.fillStyle=stream?'rgba(0,255,157,.09)':'rgba(0,255,157,.12)'
-  ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.6
-  ctx.beginPath()
-  ctx.moveTo(235,-122)
-  ctx.bezierCurveTo(285,-195,335,-195,315,-145)
-  ctx.bezierCurveTo(295,-112,265,-125,220,-142)
-  ctx.bezierCurveTo(155,-168,85,-185,42,-130)
-  ctx.bezierCurveTo(12,-85,12,85,42,135)
-  ctx.bezierCurveTo(85,190,160,175,225,148)
-  ctx.bezierCurveTo(275,126,305,112,320,145)
-  ctx.bezierCurveTo(335,180,275,190,235,122)
-  ctx.closePath();ctx.fill();ctx.stroke()
-  // Inner hologram body contour
-  ctx.beginPath()
-  ctx.moveTo(222,-108)
-  ctx.bezierCurveTo(155,-148,95,-162,56,-116)
-  ctx.bezierCurveTo(30,-76,30,76,56,120)
-  ctx.bezierCurveTo(95,166,162,152,222,108)
-  ctx.strokeStyle='rgba(0,255,157,.32)';ctx.lineWidth=1.3;ctx.stroke()
-  // Bridge & tailpiece
+function drawStratBody(){
+ ctx.save()
+ ctx.shadowColor='#00ff9d';ctx.shadowBlur=22
+ ctx.fillStyle=stream?'rgba(0,255,157,.07)':'rgba(0,255,157,.11)'
+ ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.6
+ // Authentic double-cutaway Stratocaster electric guitar body
+ ctx.beginPath()
+ ctx.moveTo(222,-112)
+ ctx.bezierCurveTo(252,-158,295,-195,318,-178)
+ ctx.bezierCurveTo(334,-165,305,-138,258,-132)
+ ctx.bezierCurveTo(226,-128,200,-152,162,-162)
+ ctx.bezierCurveTo(106,-176,46,-155,24,-96)
+ ctx.bezierCurveTo(10,-48,10,54,26,108)
+ ctx.bezierCurveTo(48,166,112,188,168,168)
+ ctx.bezierCurveTo(205,155,232,126,262,124)
+ ctx.bezierCurveTo(295,122,306,154,284,166)
+ ctx.bezierCurveTo(260,178,236,136,222,114)
+ ctx.closePath();ctx.fill();ctx.stroke()
+ // Forearm bevel & inner hologram contour
+ ctx.beginPath()
+ ctx.moveTo(206,-96)
+ ctx.bezierCurveTo(152,-136,96,-148,54,-104)
+ ctx.bezierCurveTo(30,-62,30,66,54,110)
+ ctx.bezierCurveTo(96,154,154,142,206,100)
+ ctx.strokeStyle='rgba(0,255,157,.28)';ctx.lineWidth=1.2;ctx.stroke()
+ // Translucent Strat pickguard outline
+ ctx.beginPath()
+ ctx.moveTo(96,-118);ctx.lineTo(218,-118);ctx.lineTo(218,118);ctx.lineTo(132,132);ctx.bezierCurveTo(88,136,78,60,96,-118)
+ ctx.fillStyle='rgba(0,255,157,.04)';ctx.strokeStyle='rgba(0,255,157,.38)';ctx.lineWidth=1.3;ctx.fill();ctx.stroke()
+ // Tremolo bridge + 6 saddles + whammy bar
+ ctx.fillStyle='rgba(2,14,9,.9)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
+ ctx.fillRect(48,-110,32,220);ctx.strokeRect(48,-110,32,220)
+ for(let s=0;s<6;s++){ctx.fillStyle='#5bffbe';ctx.fillRect(54,Y(s)-4,20,8)}
+ line(58,105,120,152,'#00ff9d',3);dot(122,153,5,'#e6fff4')
+ // Two humbucker pickups with 12 pole pieces each
+ for(const x of [106,162]){
   ctx.fillStyle='rgba(2,14,9,.9)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
-  ctx.fillRect(58,-112,28,224);ctx.strokeRect(58,-112,28,224)
-  for(let s=0;s<6;s++){ctx.fillStyle='#00ff9d';ctx.fillRect(64,Y(s)-4,16,8)}
-  // Two humbucker pickups with pole pieces
-  for(let x of [112,168]){
-   ctx.fillStyle='rgba(2,14,9,.88)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
-   ctx.fillRect(x,-114,34,228);ctx.strokeRect(x,-114,34,228)
-   for(let s=0;s<6;s++){dot(x+11,Y(s),3.5,'#5bffbe');dot(x+23,Y(s),3.5,'#5bffbe')}
-  }
-  // Volume / tone control knobs
-  for(const [kx,ky] of [[116,136],[160,148],[204,136]]){
-   dot(kx,ky,13,'rgba(2,14,9,.9)')
-   ctx.beginPath();ctx.arc(kx,ky,13,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.6;ctx.stroke()
-   dot(kx,ky,4,'#5bffbe')
-  }
-  // Sculpted electric guitar headstock with 6 tuning pegs (fits inside x=945..1105)
-  ctx.fillStyle='rgba(0,255,157,.10)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
-  ctx.beginPath()
-  ctx.moveTo(945,-106)
-  ctx.lineTo(1062,-132)
-  ctx.quadraticCurveTo(1106,-132,1104,-80)
-  ctx.lineTo(1090,82)
-  ctx.quadraticCurveTo(1082,118,1045,116)
-  ctx.lineTo(945,106)
-  ctx.closePath();ctx.fill();ctx.stroke()
-  for(let i=0;i<6;i++){
-   const px=972+i*22, py=-122-i*2.5
-   line(px,py,px,py-16,'#00ff9d',2.5)
-   dot(px,py-18,6,'#5bffbe')
-   dot(px,py+22,4,'#00ff9d')
-  }
-  // Fretboard
-  ctx.fillStyle=stream?'rgba(3,18,12,.58)':'rgba(3,16,11,.84)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2
-  ctx.fillRect(218,-122,727,244);ctx.strokeRect(218,-122,727,244)
-  ctx.restore()
+  ctx.fillRect(x,-112,34,224);ctx.strokeRect(x,-112,34,224)
+  for(let s=0;s<6;s++){dot(x+10,Y(s),3.2,'#5bffbe');dot(x+24,Y(s),3.2,'#5bffbe')}
+ }
+ // 5-way pickup selector switch & 3 knurled knobs & output jack
+ line(122,134,152,142,'#00ff9d',3);dot(154,142,4.5,'#e6fff4')
+ for(const [kx,ky] of [[182,136],[214,122],[238,102]]){
+  dot(kx,ky,11,'rgba(2,14,9,.92)')
+  ctx.beginPath();ctx.arc(kx,ky,11,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.5;ctx.stroke()
+  dot(kx,ky,3.5,'#5bffbe')
+ }
+ // Contoured electric guitar headstock & 6 tuning pegs
+ ctx.fillStyle='rgba(0,255,157,.10)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
+ ctx.beginPath()
+ ctx.moveTo(945,-106)
+ ctx.lineTo(1062,-132)
+ ctx.quadraticCurveTo(1106,-132,1104,-76)
+ ctx.lineTo(1088,82)
+ ctx.quadraticCurveTo(1080,118,1044,116)
+ ctx.lineTo(945,106)
+ ctx.closePath();ctx.fill();ctx.stroke()
+ for(let i=0;i<6;i++){
+  const px=972+i*21, py=-121-i*2.4
+  line(px,py,px,py-15,'#00ff9d',2.4)
+  dot(px,py-17,5.5,'#5bffbe')
+  dot(px,py+20,3.8,'#00ff9d')
+ }
+ // Fretboard
+ ctx.fillStyle=stream?'rgba(3,18,12,.52)':'rgba(3,16,11,.84)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2
+ ctx.fillRect(218,-122,727,244);ctx.strokeRect(218,-122,727,244)
+ ctx.restore()
+}
+function draw(time){
+ const nowMs=performance.now()
+ ctx.clearRect(0,0,1120,630)
+ if(stream&&v.readyState>=2){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore();ctx.fillStyle='rgba(2,10,7,.26)';ctx.fillRect(0,0,1120,630)}
+ else{for(let gx=0;gx<1120;gx+=40)line(gx,0,gx,630,'rgba(0,255,157,.04)',1);for(let gy=0;gy<630;gy+=40)line(0,gy,1120,gy,'rgba(0,255,157,.04)',1)}
+ ctx.save();ctx.setTransform(world());if(kit)drawKit(time);else{
+  drawStratBody()
   for(let f=0;f<8;f++){let x=X(f);line(x-45,-122,x-45,122,f?'rgba(0,255,157,.42)':'#7dffcb',f?2.5:7);if([3,5,7].includes(f)){dot(x,0,9,'rgba(0,255,157,.22)');dot(x,0,4,'#00ff9d')}ctx.save();ctx.translate(x,-151);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#b8ffe6';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()}
-  for(let s=0;s<6;s++){let y=Y(s),isT=targets.some(p=>p.s===s),isV=voices.has(s);ctx.save();if(isT||isV){ctx.shadowColor='#00ff9d';ctx.shadowBlur=isV?18:10}line(72,y,990,y,isV?'#ffffff':isT?'#00ff9d':'rgba(105,235,180,.55)',(isV?3.2:2)+s*.5);ctx.restore();ctx.save();ctx.translate(1030,y+7);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle=isT?'#00ff9d':'#9ee6c7';ctx.font='bold 22px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()}
+  for(let s=0;s<6;s++){
+   let y=Y(s),isT=targets.some(p=>p.s===s),isV=voices.has(s)
+   const age=nowMs-stringShake[s], amp=age<450?(1-age/450)*8*Math.sin(nowMs*.085):0
+   ctx.save();if(isT||isV){ctx.shadowColor='#00ff9d';ctx.shadowBlur=isV?20:10}
+   ctx.beginPath();ctx.moveTo(64,y);ctx.quadraticCurveTo(525,y+amp,990,y)
+   ctx.strokeStyle=isV?'#ffffff':isT?'#00ff9d':'rgba(105,235,180,.58)';ctx.lineWidth=(isV?3.2:2)+s*.5;ctx.stroke()
+   ctx.restore()
+   ctx.save();ctx.translate(1030,y+7);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle=isT?'#00ff9d':'#9ee6c7';ctx.font='bold 22px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()
+  }
   for(const {s:st,f:fret} of targets){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=18;dot(X(fret),Y(st),24+4*Math.sin(time/220),'rgba(0,255,157,.28)');dot(X(fret),Y(st),15,'#00ff9d');dot(X(fret),Y(st),5,'#03150d');ctx.restore()}
   for(const p of voices.values()){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=22;dot(X(p.f),Y(p.s),11,'#e6fff4');dot(X(p.f),Y(p.s),5,'#00ff9d');ctx.restore()}
  }
  ctx.restore()
- ctx.fillStyle='rgba(0,255,157,.03)';for(let sy=Math.floor((time/25)%8);sy<630;sy+=8)ctx.fillRect(0,sy,1120,1)
- points.forEach((hand,i)=>{let a=hand.map(p=>[(1-p.x)*1120,p.y*630]);ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=14;for(let chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]])chain.slice(1).forEach((k,m)=>line(...a[chain[m]],...a[k],'rgba(0,255,157,.85)',3.5));a.forEach((p,j)=>{const tip=[8,12,16,20].includes(j);dot(...p,tip?11:j===4?9:5,tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d');if(tip){ctx.beginPath();ctx.arc(p[0],p[1],16,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.65)';ctx.lineWidth=1.8;ctx.stroke()}});ctx.restore()});
+ ctx.fillStyle='rgba(0,255,157,.025)';for(let sy=Math.floor((time/25)%8);sy<630;sy+=8)ctx.fillRect(0,sy,1120,1)
+ for(let i=strumSparks.length-1;i>=0;i--){
+  const sp=strumSparks[i], dt=nowMs-sp.t
+  if(dt>260){strumSparks.splice(i,1);continue}
+  ctx.save();ctx.globalAlpha=1-dt/260;ctx.shadowColor='#00ff9d';ctx.shadowBlur=20
+  dot(sp.x,sp.y,8+dt/14,'#e6fff4')
+  ctx.restore()
+ }
+ points.forEach(hand=>{
+  const a=hand.map(p=>[(1-p.x)*1120,p.y*630])
+  const palm=Math.max(1,Math.hypot(a[0][0]-a[9][0],a[0][1]-a[9][1]))
+  ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=14
+  for(let chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]])chain.slice(1).forEach((k,m)=>line(...a[chain[m]],...a[k],'rgba(0,255,157,.85)',3.5))
+  a.forEach((p,j)=>{
+   const tip=[8,12,16,20].includes(j)
+   const bent=tip&&(Math.hypot(a[j-3][0]-p[0],a[j-3][1]-p[1])/palm<.58||Math.hypot(a[4][0]-p[0],a[4][1]-p[1])/palm<.35)
+   dot(...p,bent?13:tip?10:j===4?9:5,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
+   if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?20:15,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.65)';ctx.lineWidth=bent?2.5:1.6;ctx.stroke()}
+  })
+  ctx.restore()
+ })
  requestAnimationFrame(draw)
 }
 requestAnimationFrame(draw)
-function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;points=[];resetHands();$('cam').textContent='Kamerayı aç'}
+function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;points=[];resetHands();$('cam').textContent='Kamerayı aç';$('cam').classList.remove('on')}
 $('cam').onclick=async()=>{if(stream){off();$('status').textContent='Kamera kapalı.';return}
-try{ac??=new AudioContext();await ac.resume();stream=await navigator.mediaDevices.getUserMedia({video:{width:960,height:540},audio:false});v.srcObject=stream;await v.play();$('cam').textContent='Kamerayı kapat';$('status').textContent='El takibi başlatılıyor…'
-if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=r.multiHandLandmarks||[];track(points);if($('status').textContent.startsWith('El takibi'))$('status').textContent=points.length?'El takibi açık · '+points.length+' el algılandı.':'El takibi açık. Parmaklarını kameraya göster.'}})}
-let current=stream;while(stream===current){await model.send({image:v});if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık. Parmaklarını kameraya göster.';await new Promise(r=>setTimeout(r,35))}
+try{ac??=new AudioContext();await ac.resume();stream=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:false});v.srcObject=stream;await v.play();$('cam').textContent='Kamerayı kapat';$('cam').classList.add('on');$('status').textContent='El takibi başlatılıyor…'
+if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=r.multiHandLandmarks||[];track(points);if($('status').textContent.startsWith('El takibi'))$('status').textContent=points.length?'Ayna aktif · '+points.length+' el algılandı (parmağını bük veya telleri tara).':'El takibi açık · Ellerini kameraya göster.'}})}
+let current=stream;while(stream===current){await model.send({image:v});if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık · Ellerini kameraya göster.';await new Promise(r=>setTimeout(r,35))}
 }catch(e){$('status').textContent=stream?'El takibi başlatılamadı. Kamera ve fareyle devam edebilirsin.':'Kamera açılamadı. Windows ve tarayıcı kamera izinlerini kontrol et.';console.error(e)}}
+navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!stream)$('cam').click()}).catch(()=>{})
 let analyser,buf
 function configureAnalysis(){
  analyser.fftSize=mode==='drums'?2048:ac.sampleRate>48000?32768:16384
  buf=new Float32Array(analyser.frequencyBinCount)
 }
-function quiet(){analyser=null;cancelAnimationFrame(raf);audioStream?.getTracks().forEach(t=>t.stop());audioStream=null;heard=[];$('heard').textContent='';$('mic').textContent='Mikrofonu aç'}
+function quiet(){analyser=null;cancelAnimationFrame(raf);audioStream?.getTracks().forEach(t=>t.stop());audioStream=null;heard=[];$('heard').textContent='';$('mic').textContent='Mikrofonu aç';$('mic').classList.remove('on')}
 $('mic').onclick=async()=>{if(audioStream)return quiet();try{ac??=new AudioContext();await ac.resume();audioStream=await navigator.mediaDevices.getUserMedia({audio:true});let an=ac.createAnalyser();analyser=an;configureAnalysis()
 an.smoothingTimeConstant=0
 ac.createMediaStreamSource(audioStream).connect(an)
-
 let last=0
 function measure(t){
  raf=requestAnimationFrame(measure)
@@ -388,6 +527,6 @@ function measure(t){
  heard=mode==='drums'?drumHits(buf,ac.sampleRate):detect(buf,ac.sampleRate,mode==='harp'?72:71)
  report()
 }
-measure(0);$('mic').textContent='Mikrofonu kapat'}catch{quiet();$('heard').textContent='Mikrofon iznini kontrol et.'}}
+measure(0);$('mic').textContent='Mikrofonu kapat';$('mic').classList.add('on')}catch{quiet();$('heard').textContent='Mikrofon iznini kontrol et.'}}
 onpagehide=()=>{off();quiet();stop();clearStrings()}
 </script></html>

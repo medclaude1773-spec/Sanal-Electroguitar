@@ -68,14 +68,16 @@ function gestures(hands, tracks, now, locate, press, release) {
     const track=remaining.length && distance(remaining[0])<.21 && now-remaining[0].time<300
       ? remaining.shift() : {fingers:{}}
     const d=(a,b)=>Math.hypot((h[a].x-h[b].x)*1120,(h[a].y-h[b].y)*630)
+    const palm=Math.max(1,d(0,9))
     for(const tip of [8,12,16,20]){
       const finger=track.fingers[tip]??={}
-      const ratio=d(4,tip)/Math.max(1,d(0,9))
-      if(ratio>.5){
+      const pinch=d(4,tip)/palm
+      const curl=d(tip-3,tip)/palm
+      if(pinch>.48 && curl>.58){
         if(finger.down) release(finger)
         finger.down=false
         finger.target=locate((1-h[tip].x)*1120,h[tip].y*630)
-      } else if(ratio<.3 && finger.target && !finger.down){
+      } else if((pinch<.3 || curl<.46) && finger.target && !finger.down){
         finger.down=true
         press(finger,finger.target)
       }
