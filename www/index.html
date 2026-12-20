@@ -1,7 +1,33 @@
 <!doctype html><html lang=tr><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sanal Gitar • Gitar Atölyesi</title>
 <style>
-*{box-sizing:border-box}body{background:#101318;color:#eff3f4;font:16px 'Segoe UI',sans-serif;margin:0 auto;max-width:1280px;padding:2vw}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}b{letter-spacing:5px;font-size:22px}b:before{content:'≋ ';color:#94f8cc}small,p,label{color:#adb9c4;line-height:1.5}button,select,a{font:inherit;background:#272e38;border:1px solid #39414a;color:white;border-radius:11px;padding:11px 15px;cursor:pointer;text-decoration:none}button:hover,a:hover{border-color:#90efcc}.hot,button.on{background:#95f5cc;color:#112b24;font-weight:650}main{display:grid;grid-template-columns:3fr 1fr;gap:18px;margin:22px 0}section,aside,details{background:#191f27;border-radius:20px;padding:18px}canvas{width:100%;display:block;border-radius:14px;background:radial-gradient(ellipse at 35% 40%,#254349,#0b1017);margin-bottom:16px;touch-action:none}aside{display:flex;flex-direction:column;gap:12px}h1{font-size:44px;margin:0;color:#99f5d1}h2,p{margin:0}input{accent-color:#93f5ce;vertical-align:middle;max-width:125px}#seq{display:flex;flex-wrap:wrap;gap:5px}#seq button{flex:1;padding:10px 5px}summary{cursor:pointer}a{display:inline-block;margin:6px 4px 0 0}#status{margin-top:14px;color:#ffe0a2}video{display:none}@media(max-width:850px){main{grid-template-columns:1fr}}
-aside{min-width:0}h1{font-size:32px}#guide,#feedback,#heard{white-space:pre-line;font-size:14px}#feedback{color:#98f7cf}#heard{color:#ffdb98}</style>
+*{box-sizing:border-box}
+body{background:#030705;background-image:radial-gradient(circle at 20% 0%,rgba(0,255,157,.12),transparent 45%),radial-gradient(circle at 85% 95%,rgba(0,210,120,.09),transparent 45%),linear-gradient(rgba(0,255,157,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,157,.025) 1px,transparent 1px);background-size:100% 100%,100% 100%,28px 28px,28px 28px;color:#e6fff4;font:16px 'Segoe UI',sans-serif;margin:0 auto;max-width:1280px;padding:2vw}
+header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid rgba(0,255,157,.18);padding-bottom:12px}
+b{letter-spacing:5px;font-size:22px;color:#b8ffe6;text-shadow:0 0 14px rgba(0,255,157,.55)}
+b:before{content:'≋ ';color:#00ff9d}
+small,p,label{color:#86bfa6;line-height:1.5}
+button,select,a{font:inherit;background:rgba(6,20,14,.92);border:1px solid rgba(0,255,157,.32);color:#e6fff4;border-radius:11px;padding:11px 15px;cursor:pointer;text-decoration:none;transition:border-color .15s,box-shadow .15s,background .15s}
+button:hover,select:hover,a:hover{border-color:#00ff9d;box-shadow:0 0 14px rgba(0,255,157,.28)}
+.hot,button.on{background:#00ff9d;color:#03150d;border-color:#5bffbe;font-weight:700;box-shadow:0 0 18px rgba(0,255,157,.45)}
+main{display:grid;grid-template-columns:3fr 1fr;gap:18px;margin:22px 0}
+section,aside,details{background:rgba(5,15,11,.88);border:1px solid rgba(0,255,157,.2);box-shadow:0 0 28px rgba(0,255,157,.07),inset 0 0 24px rgba(0,255,157,.04);border-radius:20px;padding:18px}
+canvas{width:100%;display:block;border-radius:14px;border:1px solid rgba(0,255,157,.32);box-shadow:0 0 26px rgba(0,255,157,.14),inset 0 0 40px rgba(0,255,157,.06);background:radial-gradient(ellipse at 35% 40%,#072318,#020604 72%);margin-bottom:16px;touch-action:none}
+aside{display:flex;flex-direction:column;gap:12px;min-width:0}
+h1{font-size:32px;margin:0;color:#00ff9d;text-shadow:0 0 16px rgba(0,255,157,.5)}
+h2,p{margin:0}
+input{accent-color:#00ff9d;vertical-align:middle;max-width:125px}
+#seq{display:flex;flex-wrap:wrap;gap:5px}
+#seq button{flex:1;padding:10px 5px}
+summary{cursor:pointer;color:#b8ffe6}
+a{display:inline-block;margin:6px 4px 0 0}
+#status{margin-top:14px;color:#5bffbe}
+#guide,#feedback,#heard{white-space:pre-line;font-size:14px}
+#feedback{color:#00ff9d}
+#heard{color:#8effd0}
+video{display:none}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+</style>
 <header><b>SANAL GİTAR</b><small>MÜZİK ATÖLYESİ &nbsp; / &nbsp; 01</small><nav><label>Çalgı <select id=instrument><option value=guitar>Elektro gitar</option><option value=drums>Bateri</option><option value=baglama>Bağlama</option><option value=harp>Arp</option></select></label><button id=cam>Kamerayı aç</button><button id=mic>Mikrofonu aç</button></nav></header>
 <main><section><video muted playsinline id=vid></video><canvas id=board width=1120 height=630></canvas>
 <div class=row><label>Yükseklik <input id=height type=range min=24 max=77 value=55></label><label>Eğim <input id=angle type=range min=-15 max=15 value=-5></label><label><input id=rev type=checkbox> Sap solda</label><label><input id=air type=checkbox checked> Havada çal</label></div>
@@ -177,7 +203,7 @@ function locate(x,y){let p=new DOMPoint(x,y).matrixTransform(world().inverse()),
 function instruct(extra=''){
 let finger=['Tele basmadan çal','İşaret parmağını kullan','Orta parmağını kullan','Yüzük parmağını kullan','Serçe parmağını kullan'][fret]
 if($('lesson').selectedIndex===2&&st===2)finger='İşaret parmağını kullan'
-$('coach').textContent=extra+'Hedef '+nameOf(base[st]+fret).replace('♯',' diyez ')+'. '+(st+1)+'. tel, '+(fret?fret+'. perde':'açık tel')+'. '+finger+'. Sanal modda turuncu ucu yeşil hedefe getirip başparmağınla birleştir.'
+$('coach').textContent=extra+'Hedef '+nameOf(base[st]+fret).replace('♯',' diyez ')+'. '+(st+1)+'. tel, '+(fret?fret+'. perde':'açık tel')+'. '+finger+'. Sanal modda parmak ucunu yeşil hedefe getirip başparmağınla birleştir.'
 }
 $('say').onclick=()=>{stop();if(!window.speechSynthesis){$('status').textContent='Yazılı anlatımı kullan.';return}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance((targets.length>1?$('note').textContent+'. '+targets.map(describe).join('. ').replaceAll('♯',' diyez ')+'. ':'')+$('coach').textContent);u.lang='tr-TR';u.rate=.9;u.onerror=()=>$('status').textContent='Türkçe ses kullanılamadı. Yazılı adımları izle.';speechSynthesis.speak(u)}
 $('align').onclick=()=>{let h=points[0];if(!h){$('status').textContent='Kamerayı aç ve işaret parmağını göster.';return}
@@ -208,63 +234,139 @@ c.onpointerdown=e=>{
 c.onlostpointercapture=c.onpointercancel=e=>release(e.pointerId)
 const line=(x,y,u,w,color,l=2)=>{ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,w);ctx.strokeStyle=color;ctx.lineWidth=l;ctx.stroke()}
 function dot(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
-function drawKit(){
+function drawKit(time){
  ctx.font='bold 24px Segoe UI'
  ctx.textAlign='center'
  if(mode==='baglama'){
-   ctx.fillStyle='#b36537'
+   ctx.save()
+   ctx.shadowColor='#00ff9d';ctx.shadowBlur=16
+   ctx.fillStyle='rgba(0,255,157,.09)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.5
    ctx.beginPath()
    ctx.ellipse(175,0,155,147,0,0,Math.PI*2)
-   ctx.fill()
-   dot(165,0,48,'#321f18')
-   ctx.fillStyle='#512e20'
+   ctx.fill();ctx.stroke()
+   dot(165,0,48,'rgba(2,10,7,.85)')
+   ctx.beginPath();ctx.arc(165,0,48,0,Math.PI*2);ctx.stroke()
+   ctx.fillStyle='rgba(3,18,12,.78)'
    ctx.fillRect(245,-106,710,212)
+   ctx.strokeRect(245,-106,710,212)
+   ctx.restore()
    for(let f=0;f<8;f++){
-     line(X(f)-45,-106,X(f)-45,106,'#ddba85')
-     ctx.fillStyle='white'
+     line(X(f)-45,-106,X(f)-45,106,'rgba(0,255,157,.45)',f?2:5)
+     ctx.fillStyle='#b8ffe6'
      ctx.fillText(f||'Açık',X(f),-130)
    }
  }
  base.forEach((n,s)=>{
    const [x,y]=kitPosition(mode,s)
    const target=targets.find(p=>p.s===s), voice=voices.get(s)
-   const color=voice?'#ffb267':target?'#91ffd2':'#e9d1aa'
+   const color=voice?'#e6fff4':target?'#00ff9d':'rgba(0,255,157,.48)'
    if(mode==='drums'){
-     dot(x,y,98,color)
-     dot(x,y,89,s===2||s===5?'#735028':'#253444')
-     ctx.fillStyle=color
+     ctx.save()
+     ctx.shadowColor='#00ff9d';ctx.shadowBlur=voice?26:target?18:8
+     dot(x,y,98,voice?'rgba(0,255,157,.32)':target?'rgba(0,255,157,.16)':'rgba(4,16,11,.78)')
+     ctx.strokeStyle=color;ctx.lineWidth=voice||target?4:2
+     ctx.beginPath();ctx.arc(x,y,96,0,Math.PI*2);ctx.stroke()
+     ctx.beginPath();ctx.arc(x,y,74,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.22)';ctx.lineWidth=1.5;ctx.stroke()
+     ctx.restore()
+     ctx.fillStyle=voice?'#ffffff':target?'#00ff9d':'#9ee6c7'
      ctx.fillText(s+1,x,y-12)
      ctx.fillText(label(n),x,y+30)
    }else if(mode==='harp'){
-     line(x,-185,x,185,color,voice||target?10:5)
-     dot(x,0,14,color)
+     ctx.save()
+     ctx.shadowColor='#00ff9d';ctx.shadowBlur=voice?22:target?14:6
+     line(x,-185,x,185,color,voice?8:target?6:3)
+     dot(x,0,voice?16:target?14:9,color)
+     ctx.restore()
      ctx.fillStyle=color
      ctx.fillText(label(n),x,-205)
      ctx.fillText(s+1,x,223)
    }else{
-     line(70,y,950,y,'#ffebcf',4)
-     if(target)dot(X(target.f),y,22,'#91ffd2')
-     if(voice)dot(X(voice.f),y,13,'#ffb267')
+     line(70,y,950,y,target?'#00ff9d':'rgba(120,255,195,.55)',target?4.5:3)
+     if(target){dot(X(target.f),y,24+3*Math.sin((time||0)/220),'rgba(0,255,157,.25)');dot(X(target.f),y,17,'#00ff9d');dot(X(target.f),y,6,'#03150d')}
+     if(voice){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=18;dot(X(voice.f),y,11,'#e6fff4');ctx.restore()}
      ctx.fillStyle=color
      ctx.fillText((s+1)+' · '+label(n),1025,y+7)
    }
  })
 }
-function draw(time){ctx.clearRect(0,0,1120,630);if(stream&&v.readyState>=2){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore()}
-ctx.save();ctx.setTransform(world());if(kit)drawKit();else{
-ctx.fillStyle=stream?'#c5614970':'#b64e37';ctx.beginPath();ctx.moveTo(300,-120);ctx.bezierCurveTo(330,-245,180,-144,136,-177);ctx.bezierCurveTo(-39,-270,22,230,115,204);ctx.bezierCurveTo(210,170,340,253,300,120);ctx.fill()
-for(let x of [98,160]){ctx.fillStyle='#101923';ctx.fillRect(x,-116,29,232)}
-ctx.fillStyle='#bb7750';ctx.fillRect(945,-108,108,216)
-ctx.fillStyle=stream?'#12233077':'#15252f';ctx.fillRect(218,-122,727,244)
-for(let f=0;f<8;f++){let x=X(f);line(x-45,-122,x-45,122,f?'#94a2ae':'#fff2d9',f?3:8);if([3,5,7].includes(f))dot(x,0,8,'#bac2bc80');ctx.save();ctx.translate(x,-151);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#fff';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()}
-for(let s=0;s<6;s++){let y=Y(s);line(100,y,990,y,targets.some(p=>p.s===s)?'#8ef6cc':'#e5ded2',2+s*.55);ctx.save();ctx.translate(1030,y+7);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='white';ctx.font='bold 22px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()}
-for(const {s:st,f:fret} of targets){dot(X(fret),Y(st),24+4*Math.sin(time/220),'#95ffcc50');dot(X(fret),Y(st),16,'#91ffd2');dot(X(fret),Y(st),6,'#13322f')}for(const p of voices.values())dot(X(p.f),Y(p.s),9,'#ffae68')}ctx.restore()
-points.forEach((hand,i)=>{let a=hand.map(p=>[(1-p.x)*1120,p.y*630]),d=(j,k)=>Math.hypot(a[j][0]-a[k][0],a[j][1]-a[k][1]);for(let chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]])chain.slice(1).forEach((k,m)=>line(...a[chain[m]],...a[k],'#ffd084',4));a.forEach((p,j)=>dot(...p,[8,12,16,20].includes(j)?11:5,[8,12,16,20].includes(j)?'#ff885c':'#fff3db'));});requestAnimationFrame(draw)}
+function draw(time){
+ ctx.clearRect(0,0,1120,630)
+ if(stream&&v.readyState>=2){ctx.save();ctx.translate(1120,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,1120,630);ctx.restore();ctx.fillStyle='rgba(2,12,8,.42)';ctx.fillRect(0,0,1120,630)}
+ else{for(let gx=0;gx<1120;gx+=40)line(gx,0,gx,630,'rgba(0,255,157,.045)',1);for(let gy=0;gy<630;gy+=40)line(0,gy,1120,gy,'rgba(0,255,157,.045)',1)}
+ ctx.save();ctx.setTransform(world());if(kit)drawKit(time);else{
+  ctx.save()
+  ctx.shadowColor='#00ff9d';ctx.shadowBlur=22
+  // Full electric guitar body (fits cleanly inside x=22..320)
+  ctx.fillStyle=stream?'rgba(0,255,157,.09)':'rgba(0,255,157,.12)'
+  ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.6
+  ctx.beginPath()
+  ctx.moveTo(235,-122)
+  ctx.bezierCurveTo(285,-195,335,-195,315,-145)
+  ctx.bezierCurveTo(295,-112,265,-125,220,-142)
+  ctx.bezierCurveTo(155,-168,85,-185,42,-130)
+  ctx.bezierCurveTo(12,-85,12,85,42,135)
+  ctx.bezierCurveTo(85,190,160,175,225,148)
+  ctx.bezierCurveTo(275,126,305,112,320,145)
+  ctx.bezierCurveTo(335,180,275,190,235,122)
+  ctx.closePath();ctx.fill();ctx.stroke()
+  // Inner hologram body contour
+  ctx.beginPath()
+  ctx.moveTo(222,-108)
+  ctx.bezierCurveTo(155,-148,95,-162,56,-116)
+  ctx.bezierCurveTo(30,-76,30,76,56,120)
+  ctx.bezierCurveTo(95,166,162,152,222,108)
+  ctx.strokeStyle='rgba(0,255,157,.32)';ctx.lineWidth=1.3;ctx.stroke()
+  // Bridge & tailpiece
+  ctx.fillStyle='rgba(2,14,9,.9)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
+  ctx.fillRect(58,-112,28,224);ctx.strokeRect(58,-112,28,224)
+  for(let s=0;s<6;s++){ctx.fillStyle='#00ff9d';ctx.fillRect(64,Y(s)-4,16,8)}
+  // Two humbucker pickups with pole pieces
+  for(let x of [112,168]){
+   ctx.fillStyle='rgba(2,14,9,.88)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.8
+   ctx.fillRect(x,-114,34,228);ctx.strokeRect(x,-114,34,228)
+   for(let s=0;s<6;s++){dot(x+11,Y(s),3.5,'#5bffbe');dot(x+23,Y(s),3.5,'#5bffbe')}
+  }
+  // Volume / tone control knobs
+  for(const [kx,ky] of [[116,136],[160,148],[204,136]]){
+   dot(kx,ky,13,'rgba(2,14,9,.9)')
+   ctx.beginPath();ctx.arc(kx,ky,13,0,Math.PI*2);ctx.strokeStyle='#00ff9d';ctx.lineWidth=1.6;ctx.stroke()
+   dot(kx,ky,4,'#5bffbe')
+  }
+  // Sculpted electric guitar headstock with 6 tuning pegs (fits inside x=945..1105)
+  ctx.fillStyle='rgba(0,255,157,.10)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2.2
+  ctx.beginPath()
+  ctx.moveTo(945,-106)
+  ctx.lineTo(1062,-132)
+  ctx.quadraticCurveTo(1106,-132,1104,-80)
+  ctx.lineTo(1090,82)
+  ctx.quadraticCurveTo(1082,118,1045,116)
+  ctx.lineTo(945,106)
+  ctx.closePath();ctx.fill();ctx.stroke()
+  for(let i=0;i<6;i++){
+   const px=972+i*22, py=-122-i*2.5
+   line(px,py,px,py-16,'#00ff9d',2.5)
+   dot(px,py-18,6,'#5bffbe')
+   dot(px,py+22,4,'#00ff9d')
+  }
+  // Fretboard
+  ctx.fillStyle=stream?'rgba(3,18,12,.58)':'rgba(3,16,11,.84)';ctx.strokeStyle='#00ff9d';ctx.lineWidth=2
+  ctx.fillRect(218,-122,727,244);ctx.strokeRect(218,-122,727,244)
+  ctx.restore()
+  for(let f=0;f<8;f++){let x=X(f);line(x-45,-122,x-45,122,f?'rgba(0,255,157,.42)':'#7dffcb',f?2.5:7);if([3,5,7].includes(f)){dot(x,0,9,'rgba(0,255,157,.22)');dot(x,0,4,'#00ff9d')}ctx.save();ctx.translate(x,-151);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle='#b8ffe6';ctx.font='bold 22px Segoe UI';ctx.textAlign='center';ctx.fillText(f||'Açık',0,0);ctx.restore()}
+  for(let s=0;s<6;s++){let y=Y(s),isT=targets.some(p=>p.s===s),isV=voices.has(s);ctx.save();if(isT||isV){ctx.shadowColor='#00ff9d';ctx.shadowBlur=isV?18:10}line(72,y,990,y,isV?'#ffffff':isT?'#00ff9d':'rgba(105,235,180,.55)',(isV?3.2:2)+s*.5);ctx.restore();ctx.save();ctx.translate(1030,y+7);if($('rev').checked)ctx.scale(-1,1);ctx.fillStyle=isT?'#00ff9d':'#9ee6c7';ctx.font='bold 22px Segoe UI';ctx.fillText(s+1,0,0);ctx.restore()}
+  for(const {s:st,f:fret} of targets){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=18;dot(X(fret),Y(st),24+4*Math.sin(time/220),'rgba(0,255,157,.28)');dot(X(fret),Y(st),15,'#00ff9d');dot(X(fret),Y(st),5,'#03150d');ctx.restore()}
+  for(const p of voices.values()){ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=22;dot(X(p.f),Y(p.s),11,'#e6fff4');dot(X(p.f),Y(p.s),5,'#00ff9d');ctx.restore()}
+ }
+ ctx.restore()
+ ctx.fillStyle='rgba(0,255,157,.03)';for(let sy=Math.floor((time/25)%8);sy<630;sy+=8)ctx.fillRect(0,sy,1120,1)
+ points.forEach((hand,i)=>{let a=hand.map(p=>[(1-p.x)*1120,p.y*630]);ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=14;for(let chain of [[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[17,0]])chain.slice(1).forEach((k,m)=>line(...a[chain[m]],...a[k],'rgba(0,255,157,.85)',3.5));a.forEach((p,j)=>{const tip=[8,12,16,20].includes(j);dot(...p,tip?11:j===4?9:5,tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d');if(tip){ctx.beginPath();ctx.arc(p[0],p[1],16,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.65)';ctx.lineWidth=1.8;ctx.stroke()}});ctx.restore()});
+ requestAnimationFrame(draw)
+}
 requestAnimationFrame(draw)
 function off(){stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null;points=[];resetHands();$('cam').textContent='Kamerayı aç'}
 $('cam').onclick=async()=>{if(stream){off();$('status').textContent='Kamera kapalı.';return}
 try{ac??=new AudioContext();await ac.resume();stream=await navigator.mediaDevices.getUserMedia({video:{width:960,height:540},audio:false});v.srcObject=stream;await v.play();$('cam').textContent='Kamerayı kapat';$('status').textContent='El takibi başlatılıyor…'
-if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=r.multiHandLandmarks||[];track(points)}})}
+if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.55,minTrackingConfidence:.55});model.onResults(r=>{if(stream){points=r.multiHandLandmarks||[];track(points);if($('status').textContent.startsWith('El takibi'))$('status').textContent=points.length?'El takibi açık · '+points.length+' el algılandı.':'El takibi açık. Parmaklarını kameraya göster.'}})}
 let current=stream;while(stream===current){await model.send({image:v});if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık. Parmaklarını kameraya göster.';await new Promise(r=>setTimeout(r,35))}
 }catch(e){$('status').textContent=stream?'El takibi başlatılamadı. Kamera ve fareyle devam edebilirsin.':'Kamera açılamadı. Windows ve tarayıcı kamera izinlerini kontrol et.';console.error(e)}}
 let analyser,buf
