@@ -27,7 +27,7 @@ async function run(){
     assert.match(await page.textContent('#coach'),/tamamladın/)
     await page.click('#mic')
     await page.getByText('Mikrofonu kapat').waitFor()
-    await page.click('#cam')
+    if((await page.textContent('#cam'))==='Kamerayı aç')await page.click('#cam')
     await page.waitForFunction(()=>/El takibi açık|Ayna aktif|başlatılamadı|açılamadı/.test(document.querySelector('#status').textContent),null,{timeout:60000})
     assert.match(await page.textContent('#status'),/El takibi açık|Ayna aktif/)
     await page.click('#cam')
