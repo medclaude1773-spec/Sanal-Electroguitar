@@ -438,15 +438,18 @@ function track(hands){
    pose.gripping=false;pose.prevGrabAng=null
    pose.handShift=0
  }else{pose.gripping=false;pose.prevGrabAng=null;pose.handShift=0}
+ const picks=(!kit&&$('air').checked)?hands.map(pickPoint).filter(p=>p.x>=40&&p.x<=420):[]
  tracks=gestures(hands,tracks,nowMs,locateHand,(finger,pos)=>{
-   if($('air').checked)playNotes(finger,[pos])
+   if($('air').checked&&picks.length!==1)playNotes(finger,[pos])
  },release)
  if(kit||!$('air').checked){strumTracks.delete('camera');return}
- const activeFrets=new Map()
- for(const tr of tracks)for(const fg of Object.values(tr.fingers))if(fg.target)activeFrets.set(fg.target.s,fg.target.f)
- const picks=hands.map(pickPoint).filter(p=>p.x>=40&&p.x<=420)
+ const activeFrets=new Map(), unbentStrings=new Set()
+ for(const tr of tracks)for(const fg of Object.values(tr.fingers)){
+   if(fg.down&&fg.target)activeFrets.set(fg.target.s,fg.target.f)
+   else if(!fg.down&&fg.target)unbentStrings.add(fg.target.s)
+ }
  if(picks.length!==1){strumTracks.delete('camera');return}
- stroke('camera',picks[0],activeFrets)
+ stroke('camera',picks[0],activeFrets,unbentStrings)
 }
 function pickPoint(h){
  const x=(1-(h[4].x+h[8].x)/2)*1120,y=(h[4].y+h[8].y)*315
@@ -463,15 +466,18 @@ function strike(notes,vel=.85){
  }
 }
 const strumCool=[0,0,0,0,0,0]
-function stroke(id,p,frets=new Map()){
+function stroke(id,p,frets=new Map(),unbent=new Set()){
  const prev=strumTracks.get(id), now=performance.now()
  if(prev&&(id!=='camera'||now-prev.time<300)){
    if(Math.abs(prev.y-p.y)<2.5){prev.time=now;return}
    const notes=[]
+   let skippedUnbent=false
    for(let s=0;s<6;s++){
      const y=Y(s)
-     if(((prev.y<y&&p.y>=y)||(prev.y>y&&p.y<=y))&&now-strumCool[s]>90){
+     const crossed=id==='camera'?(prev.y<y&&p.y>=y):((prev.y<y&&p.y>=y)||(prev.y>y&&p.y<=y))
+     if(crossed&&now-strumCool[s]>90){
        strumCool[s]=now
+       if(id==='camera'&&!frets.has(s)&&unbent.has(s)){skippedUnbent=true;continue}
        notes.push({s,f:frets.get(s)??0})
      }
    }
@@ -479,7 +485,7 @@ function stroke(id,p,frets=new Map()){
      lastStrumTime=now
      const vel=Math.max(.35,Math.min(1.25,Math.abs(p.y-prev.y)/16))
      strike(notes,vel)
-   }
+   }else if(skippedUnbent)$('status').textContent='Parmağını biraz daha bük — yeterince bükülmediği için nota çalınmadı.'
  }
  strumTracks.set(id,{y:p.y,time:now})
 }
@@ -717,12 +723,13 @@ function draw(time){
  points.forEach((hand,idx)=>{
   const a=hand.map(p=>[(1-p.x)*1120,p.y*630])
   const d2=(u,w)=>Math.hypot(a[u][0]-a[w][0],a[u][1]-a[w][1])
-  const bents={}, frettedTips=[]
+  const bents={}, bendAmts={}, frettedTips=[]
   for(const j of [8,12,16,20]){
    const seg=d2(j-3,j-2)+d2(j-2,j)
    const ext=seg>1?d2(j-3,j)/seg:0
    const reach=d2(0,j)/Math.max(1,d2(0,j-3))
    bents[j]=ext<.74||reach<1.38
+   bendAmts[j]=bents[j]?1:Math.max(0,Math.min(1,Math.max((.88-ext)/.14,(1.62-reach)/.24)))
    if(!kit){
     const hit=locateHand(a[j][0],a[j][1])
     if(hit&&bents[j])frettedTips.push([a[j][0],a[j][1],label(base[hit.s]+hit.f)])
@@ -743,7 +750,10 @@ function draw(time){
   a.forEach((p,j)=>{
    const tip=[8,12,16,20].includes(j), bent=!!bents[j]
    dot(...p,bent?7.5:tip?5.5:j===4?5:2.8,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
-   if(tip){ctx.beginPath();ctx.arc(p[0],p[1],bent?11:8,0,Math.PI*2);ctx.strokeStyle=bent?'#ffffff':'rgba(0,255,157,.72)';ctx.lineWidth=bent?2:1.2;ctx.stroke()}
+   if(tip){
+    ctx.beginPath();ctx.arc(p[0],p[1],10,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.28)';ctx.lineWidth=1.4;ctx.stroke()
+    if(bendAmts[j]>.05){ctx.beginPath();ctx.arc(p[0],p[1],bent?12:10,-Math.PI/2,-Math.PI/2+Math.PI*2*bendAmts[j]);ctx.strokeStyle=bent?'#ffffff':'#00ff9d';ctx.lineWidth=bent?2.4:2;ctx.stroke()}
+   }
   })
   for(const [fx,fy,txt] of frettedTips){
    ctx.fillStyle='#ffffff';ctx.font='bold 12px Segoe UI';ctx.textAlign='center';ctx.fillText(txt,fx,fy-14)
@@ -752,10 +762,10 @@ function draw(time){
    const lp=pickPoint(hand)
    const {x:mx,y:my}=world().transformPoint(lp)
    if(lp.x>=40&&lp.x<=420){
-    const ang=Math.atan2(a[8][1]-a[4][1],a[8][0]-a[4][0])
-    ctx.save();ctx.translate(mx,my);ctx.rotate(ang)
-    ctx.beginPath();ctx.moveTo(-7,-8);ctx.lineTo(12,0);ctx.lineTo(-7,8);ctx.closePath()
-    ctx.fillStyle='#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.5;ctx.fill();ctx.stroke()
+    const downNow=nowMs-lastStrumTime<180
+    ctx.save();ctx.translate(mx,my);ctx.rotate(Math.PI/2)
+    ctx.beginPath();ctx.moveTo(-10,-8);ctx.lineTo(14,0);ctx.lineTo(-10,8);ctx.lineTo(-5,0);ctx.closePath()
+    ctx.fillStyle=downNow?'#ffffff':'#00ff9d';ctx.strokeStyle='#ffffff';ctx.lineWidth=1.6;ctx.fill();ctx.stroke()
     ctx.restore()
    }
   }
