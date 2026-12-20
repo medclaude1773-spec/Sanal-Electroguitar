@@ -19,18 +19,18 @@ function identify(notes) {
 }
 
 // Web Audio Blackman spectrum, in dB. Interpolate local maxima in log space.
-function detect(db, rate) {
+function detect(db, rate, highest=71) {
   const width = rate/(2*db.length)
   const peaks = []
   let loudest = -65
-  for(let i=1; i<db.length-1 && i*width<510; i++){
+  for(let i=1; i<db.length-1 && i*width<hz(highest+1); i++){
     const left=db[i-1], mid=db[i], right=db[i+1]
     if(mid < -65 || mid<=left || mid<right) continue
     const offset = .5*(left-right)/(left-2*mid+right)
     const freq = (i+(Number.isFinite(offset)?offset:0))*width
     const midi = 69+12*Math.log2(freq/440)
     const n = Math.round(midi)
-    if(n<40 || n>71 || Math.abs(midi-n)>.42) continue
+    if(n<40 || n>highest || Math.abs(midi-n)>.42) continue
     peaks.push({freq,n,mid})
     loudest=Math.max(mid,loudest)
   }

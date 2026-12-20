@@ -11,7 +11,7 @@ function spectrum(tones,rate=48000){
    return tones.reduce((v,[freq,amp])=>v+amp*Math.sin(2*Math.PI*i*freq/rate),0)*
      (.42-.5*Math.cos(phase)+.08*Math.cos(2*phase))
  })
- for(let k=1;k*rate/size<520;k++){
+ for(let k=1;k*rate/size<570;k++){
    const delta=2*Math.PI*k/size
    let x=0,y=0
    for(let j=0;j<size;j++){
@@ -58,4 +58,41 @@ test('iki el, sıra değişimi, kısa kayıp, bağımsız bırakma',()=>{
  assert.deepEqual(events,[365,365,391,-391])
  frame(550)
  assert.deepEqual(events.slice(4),[-365,-365])
+})
+
+const {kits,kitHit,kitPosition,drumBuffer,drumHits}=require('./www/instruments')
+for(const [mode,kit] of Object.entries(kits)){
+ test(mode+' dersleri çalınabilir alanlara düşer',()=>{
+   for(const lesson of kit.lessons)for(const v of lesson.steps){
+     const notes=v.length>2?positions(v):[{s:+v[0]-1,f:+v[1]}]
+     assert.ok(notes.length)
+     for(const {s,f} of notes){
+       assert.ok(Number.isFinite(kit.tuning[s]))
+       const [x,y]=kitPosition(mode,s)
+       assert.deepEqual(kitHit(mode,mode==='baglama'?895-90*f:x,y),{s,f})
+     }
+   }
+   assert.equal(kitHit(mode,0,290),undefined)
+ })
+}
+test('arp üst Do ve bağlama açık telleri',()=>{
+ for(const notes of [[60,64,67,72],[50,55,57]]){
+   assert.deepEqual(sorted(detect(spectrum(notes.map(n=>[hz(n),.15])),48000,72)),notes)
+ }
+})
+test('bateri örnekleri ve eşzamanlı bas davul ile hi-hat',()=>{
+ const ac={sampleRate:48000,createBuffer(_,size){
+   const data=new Float32Array(size)
+   return {getChannelData:()=>data}
+ }}
+ for(let i=0;i<6;i++){
+   const data=drumBuffer(ac,i).getChannelData(0)
+   assert.ok(data.every(x=>Math.abs(x)<=1))
+   assert.ok(data.some(x=>Math.abs(x)>.1))
+ }
+ const db=new Float32Array(1024).fill(-Infinity)
+ assert.deepEqual(drumHits(db,48000),[])
+ db[3]=-26
+ db[300]=-38
+ assert.deepEqual(drumHits(db,48000),[0,2])
 })
