@@ -317,7 +317,7 @@ onkeyup=e=>release(e.code)
 onblur=clearStrings
 $('keyFret').onchange=e=>e.target.blur()
 step(0,false)
-const pose={active:false,tx:560,ty:327.6,angle:-4,scale:1,lastTwo:0}
+const pose={active:false,tx:560,ty:327.6,angle:-4,scale:1,lastTwo:0,gripping:false,prevGrabAng:null}
 const X=f=>930-70*f,Y=s=>-22.5+s*9,world=()=>!kit&&pose.active&&$('lockHands').classList.contains('on')
  ?new DOMMatrix().translate(pose.tx,pose.ty).rotate(pose.angle).scale(pose.scale*($('rev').checked?-1:1),pose.scale).translate(-560,0)
  :new DOMMatrix().translate(560,6.3*$('height').value).rotate(+$('angle').value).scale($('rev').checked?-1:1,1).translate(-560,0)
@@ -365,6 +365,17 @@ function drumstickOf(h){
  const vx=grip[0]-w[0], vy=grip[1]-w[1]
  return {base:[w[0]-vx*.25,w[1]-vy*.25],grip,tip:[grip[0]+vx*1.45,grip[1]+vy*1.45]}
 }
+function isGripping(h){
+ const d=(u,w)=>Math.hypot((h[u].x-h[w].x)*1120,(h[u].y-h[w].y)*630)
+ let n=0
+ for(const j of [8,12,16,20]){
+  const seg=d(j-3,j-2)+d(j-2,j)
+  const ext=seg>1?d(j-3,j)/seg:0
+  const reach=d(0,j)/Math.max(1,d(0,j-3))
+  if(ext<.76||reach<1.42)n++
+ }
+ return n>=3
+}
 function track(hands){
  const nowMs=performance.now()
  if(mode==='drums'){
@@ -392,6 +403,24 @@ function track(hands){
    const neck=reversed?left:right, sign=reversed?-1:1
    const clamp=(v,min,max)=>Math.max(min,Math.min(max,v))
    // The neck supports the instrument. A stroke must not drag the strings along.
+   if(isGripping(hands[0])&&isGripping(hands[1])){
+    const rawAng=Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI
+    if(pose.prevGrabAng!==null){
+     const delta=((rawAng-pose.prevGrabAng+540)%360)-180
+     pose.angle=clamp(pose.angle+delta,-180,180)
+     setAngle(Math.round(pose.angle))
+    }
+    pose.prevGrabAng=rawAng
+    pose.gripping=true
+    const gx=clamp((left.x+right.x)/2,160,960), gy=clamp((left.y+right.y)/2,150,480)
+    const gs=clamp(Math.hypot(right.x-left.x,right.y-left.y)/460,.55,1.30)
+    const gk=pose.active?.28:1
+    pose.tx+=(gx-pose.tx)*gk;pose.ty+=(gy-pose.ty)*gk;pose.scale+=(gs-pose.scale)*gk
+    pose.handShift=0;pose.active=true;pose.lastTwo=nowMs
+    $('status').textContent='✊ İki elle kavrandı · Gitarı istediğin açıya döndür ve bırak.'
+    return
+   }
+   pose.gripping=false;pose.prevGrabAng=null
    const targetAngle=clamp(Math.atan2(right.y-left.y,right.x-left.x)*180/Math.PI,-45,45)
    const targetScale=clamp(Math.hypot(right.x-left.x,right.y-left.y)/500,.65,1.18)
    if(!pose.active){
@@ -702,14 +731,7 @@ function draw(time){
    bents[j]=ext<.74||reach<1.38
    if(!kit){
     const hit=locateHand(a[j][0],a[j][1])
-    if(hit){
-     const sp=world().transformPoint(new DOMPoint(X(hit.f),Y(hit.s)))
-     const pull=bents[j]?.92:.65
-     const dx=sp.x-a[j][0], dy=sp.y-a[j][1]
-     a[j][0]+=dx*pull;a[j][1]+=dy*pull
-     a[j-1][0]+=dx*pull*.55;a[j-1][1]+=dy*pull*.55
-     if(bents[j])frettedTips.push([a[j][0],a[j][1],label(base[hit.s]+hit.f)])
-    }
+    if(hit&&bents[j])frettedTips.push([a[j][0],a[j][1],label(base[hit.s]+hit.f)])
    }
   }
   ctx.save();ctx.shadowColor='#00ff9d';ctx.shadowBlur=16
