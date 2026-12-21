@@ -1,7 +1,7 @@
 const {chromium}=require('playwright')
 const {spawn}=require('node:child_process')
 const assert=require('node:assert/strict')
-const app=process.env.GITAR_SOURCE?spawn(process.execPath,['serve.cjs','--server-only']):spawn('./Sanal-Gitar.exe',['--server-only'])
+const app=process.env.GITAR_SOURCE?spawn(process.execPath,['serve.cjs','--server-only']):spawn(process.env.GITAR_EXE||'./Sanal-Gitar.exe',['--server-only'])
 async function run(){
   const timer=setTimeout(()=>app.kill(),30000)
   const [data]=await require('node:events').once(app.stdout,'data')
@@ -36,6 +36,43 @@ async function run(){
       tolLevel=2
       return result
     }),[{s:3,f:0},{s:3,f:0},{s:4,f:1}])
+    assert.deepEqual(await page.evaluate(()=>{
+      const read=()=>[index,$('lessonResult').dataset.state]
+      checkMicrophone([40]);checkMicrophone([40])
+      const wrong=read()
+      for(let i=0;i<8;i++)checkMicrophone([50])
+      const correct=read()
+      checkMicrophone([53]);checkMicrophone([53])
+      const next=read()
+      $('auto').checked=false
+      checkMicrophone([55]);checkMicrophone([55])
+      const manual=read()
+      $('auto').checked=true
+      quiet();step(0,false)
+      return [wrong,correct,next,manual]
+    }),[[0,'miss'],[1,'hit'],[2,'hit'],[2,'hit']])
+    if(process.env.GITAR_CANVAS){
+      await page.evaluate(async()=>{
+        unlockAudio()
+        await ac.resume()
+        const media=navigator.mediaDevices, original=media.getUserMedia
+        const device=ac.createMediaStreamDestination()
+        window.testString=ac.createOscillator()
+        testString.frequency.value=hz(50)
+        testString.connect(device)
+        media.getUserMedia=async opts=>opts.audio?device.stream:original(opts)
+        await $('mic').onclick()
+        media.getUserMedia=original
+        testString.start()
+      })
+      await page.waitForFunction(()=>index===1,null,{timeout:5000})
+      await page.waitForTimeout(600)
+      assert.equal(await page.evaluate(()=>index),1)
+      await page.evaluate(()=>testString.frequency.value=hz(53))
+      await page.waitForFunction(()=>index===2,null,{timeout:5000})
+      await page.evaluate(()=>{testString.stop();quiet();step(0,false)})
+      console.log('Mikrofon Re3 → Fa3 → Sol3 OK')
+    }
     await page.click('#soundBtn')
     await page.waitForFunction(()=>typeof outAnalyser!=='undefined'&&!!outAnalyser&&document.querySelector('#status').textContent.includes('Test sesi'),null,{timeout:10000})
     await page.evaluate(()=>clearStrings())
@@ -44,6 +81,7 @@ async function run(){
       stroke('camera',{y:-40})
       stroke('camera',{y:40},new Map(),new Set([3]))
       const result=[...voices.keys()]
+      if(index!==1||!$('lessonResult').textContent.includes('Fa3'))throw Error('Pena hedefi ilerletmedi')
       clearStrings();resetHands();step(0,false)
       return result
     }),[0,1,2,3,4,5])
@@ -56,6 +94,14 @@ async function run(){
     })})
     await page.click('#panelBtn')
     assert.equal(await page.textContent('#note'),'Fa3')
+    assert.match(await page.textContent('#lessonResult'),/✓ Re3.*2\/.*Fa3/)
+    assert.deepEqual(await page.evaluate(()=>{
+      step(0,false);clearStrings();strumCool.fill(-Infinity)
+      for(const y of [-35,-18,-8,0,10,20,35])stroke('camera',{y})
+      const result=[index,$('lessonResult').dataset.state]
+      clearStrings();resetHands()
+      return result
+    }),[1,'hit'])
     await page.selectOption('#lesson',{index:3})
     for(const key of ['a','s','d'])await page.keyboard.press(key)
     assert.match(await page.textContent('#coach'),/tamamladın/)
