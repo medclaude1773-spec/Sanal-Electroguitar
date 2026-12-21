@@ -360,24 +360,31 @@ function playNotes(owner,notes,preview=false,vel=.85){
  report()
  if(preview||timer)return
  const active=[...voices.values()].filter(v=>!v.preview && !v.released && (mode!=='drums'||t-v.time<.12))
- const match=targets.length===1 ? notes.some(p=>p.s===st&&p.f===fret)
-   : active.length===targets.length && targets.every(p=>active.some(v=>v.s===p.s&&v.f===p.f))
+ const match=targets.length===1
+   ? notes.some(p=>!kit&&tolLevel>0?(Math.abs(p.s-st)<=tolLevel&&Math.abs(p.f-fret)<=tolLevel):(p.s===st&&p.f===fret))
+   : (!kit&&tolLevel>=2
+     ? targets.every(p=>active.some(v=>v.s===p.s&&Math.abs(v.f-p.f)<=1))
+     : active.length===targets.length && targets.every(p=>active.some(v=>v.s===p.s&&v.f===p.f)))
  if(match){
-   $('status').textContent='✓ '+$('note').textContent+' doğru!'
+   const prevNote=$('note').textContent
    if($('auto').checked){
      if(index===steps.length-1){
        if($('loop').checked){
          loopCount++
          if(mode==='drums')for(const v of active)v.time=-Infinity
          step(0,false)
-         $('status').textContent='🔁 Tur '+loopCount+' — tekrar başlıyor!'
-       }else $('coach').textContent='Turu tamamladın! Tekrar için ilk kutuya tıkla.'
+         $('status').textContent='✓ '+prevNote+' · 🔁 Tur '+loopCount+' — Sıradaki: '+$('note').textContent
+       }else{
+         $('coach').textContent='Turu tamamladın! Tekrar için ilk kutuya tıkla.'
+         $('status').textContent='✓ '+prevNote+' doğru! Tur tamamlandı.'
+       }
      }else {
        if(mode==='drums')for(const v of active)v.time=-Infinity
        step(index+1,false)
+       $('status').textContent='✓ '+prevNote+' → Sıradaki: '+$('note').textContent
      }
-   }
- }else $('status').textContent='Hedef: '+$('note').textContent+' · Sol elinle bas, sağ elinle oku indir.'
+   }else $('status').textContent='✓ '+prevNote+' doğru!'
+ }else $('status').textContent='Hedef: '+$('note').textContent+' · Orta parmağınla bas, sağ elinle oku indir.'
  if(!preview && notes.length)$('lg3')?.classList.add('ok')
 }
 function step(i,hear=true){
@@ -619,17 +626,35 @@ function track(hands,worldHands=[]){
   if($('air').checked&&!rightPick)playNotes(finger,[pos])
  },release,fretWorld)
  if(kit||!$('air').checked){strumTracks.delete('camera');return}
+ fretHands.forEach((h,i)=>{
+  const tr=tracks[i], mid=tr?.fingers?.[12]
+  if(mid){
+   const live=locateHand((1-h[12].x)*1120,h[12].y*630)
+   if(live)mid.target=live
+  }
+ })
  const activeFrets=new Map(), unbentStrings=new Set()
- for(const tr of tracks)for(const fg of Object.values(tr.fingers)){
-  if(fg.down)$('lg2')?.classList.add('ok')
-  if(fg.down&&fg.target)activeFrets.set(fg.target.s,fg.target.f)
-  else if(!fg.down&&fg.target)unbentStrings.add(fg.target.s)
+ for(const tr of tracks){
+  for(const tip of [8,16,20]){
+   const fg=tr.fingers[tip]
+   if(!fg?.target)continue
+   if(fg.down){$('lg2')?.classList.add('ok');activeFrets.set(fg.target.s,fg.target.f)}
+   else unbentStrings.add(fg.target.s)
+  }
+  const mid=tr.fingers[12]
+  if(mid?.target){
+   if(mid.down||(tolLevel>=1&&(mid.curl||0)>=.35)){
+    $('lg2')?.classList.add('ok')
+    activeFrets.set(mid.target.s,mid.target.f)
+    unbentStrings.delete(mid.target.s)
+   }else unbentStrings.add(mid.target.s)
+  }
  }
  if(!rightPick){strumTracks.delete('camera');return}
  stroke('camera',rightPick,activeFrets,unbentStrings)
 }
 function pickPoint(h){
- const x=(1-(h[4].x+h[8].x)/2)*1120,y=(h[4].y+h[8].y)*315
+ const x=(1-(h[4].x+h[8].x+h[12].x)/3)*1120,y=(h[4].y+h[8].y+h[12].y)*210
  return new DOMPoint(x,y).matrixTransform(world().inverse())
 }
 function strike(notes,vel=.85){
@@ -964,7 +989,7 @@ function draw(time){
    const tip=[8,12,16,20].includes(j), bent=!!bents[j]
    dot(...p,bent?7.5:tip?5.5:j===4?5:2.8,bent?'#ffffff':tip?'#e6fff4':j===4?'#5bffbe':'#00ff9d')
    if(tip){
-    ctx.beginPath();ctx.arc(p[0],p[1],10,0,Math.PI*2);ctx.strokeStyle='rgba(0,255,157,.28)';ctx.lineWidth=1.4;ctx.stroke()
+    ctx.beginPath();ctx.arc(p[0],p[1],j===12&&!rightSide?13:10,0,Math.PI*2);ctx.strokeStyle=j===12&&!rightSide?'rgba(56,249,255,.55)':'rgba(0,255,157,.28)';ctx.lineWidth=j===12&&!rightSide?1.8:1.4;ctx.stroke()
     if(bendAmts[j]>.05){ctx.beginPath();ctx.arc(p[0],p[1],bent?12:10,-Math.PI/2,-Math.PI/2+Math.PI*2*bendAmts[j]);ctx.strokeStyle=bent?'#ffffff':'#00ff9d';ctx.lineWidth=bent?2.4:2;ctx.stroke()}
    }
   })
