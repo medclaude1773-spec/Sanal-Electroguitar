@@ -153,10 +153,16 @@ function renderSongButtons(){
 }
 renderSongButtons()
 function stopKick(){clearInterval(kickTimer);kickTimer=null;autoKick=false;$('autoKickBtn').classList.remove('on')}
-function startKickTimer(){clearInterval(kickTimer);if(!autoKick||mode!=='drums')return;kickTimer=setInterval(()=>playNotes('autokick',[{s:0,f:0}],false,.85),60000/ +$('bpm').value)}
+function kickBeat(){
+ if(autoKick&&!timer&&targets.length===1&&st===0)playNotes('autokick',[{s:0,f:0}],false,.85)
+}
+function startKickTimer(){
+ clearInterval(kickTimer)
+ if(autoKick&&mode==='drums')kickTimer=setInterval(kickBeat,60000/ +$('bpm').value)
+}
 $('autoKickBtn').onclick=()=>{
  autoKick=!autoKick;$('autoKickBtn').classList.toggle('on',autoKick)
- if(autoKick){startKickTimer();$('status').textContent='🦶 Oto Ayak açık — Bas davul otomatik çalıyor, ellerinle trampet ve zilleri çal!'}
+ if(autoKick){startKickTimer();$('status').textContent='🦶 Oto Ayak açık — Bas davul hedefteki vuruşlara eşlik ediyor, ellerinle trampet ve zilleri çal!'}
  else{stopKick();$('status').textContent='🦶 Oto Ayak kapalı.'}
 }
 $('tolBtn').onclick=()=>{
@@ -278,6 +284,11 @@ function clearStrings(){for(const s of voices.keys())mute(s);report()}
 $('clear').onclick=clearStrings
 function playNotes(owner,notes,preview=false,vel=.85){
  unlockAudio()
+ // Add a pedal hit only to a matching beat, including mouse and keyboard input.
+ if(mode==='drums'&&autoKick&&!preview&&!timer&&targets.some(t=>t.s===0)
+    &&!notes.some(n=>n.s===0)&&notes.some(n=>targets.some(t=>t.s===n.s))){
+   notes=[...notes,{s:0,f:0}]
+ }
  const v=Math.max(.3,Math.min(1.25,vel))
  if(ac.state==='suspended'&&stream)$('status').textContent='Ses kapalı — üstteki "🔊 Sesi Aç / Test" düğmesine bas.'
  if(!master){
@@ -349,7 +360,7 @@ function playNotes(owner,notes,preview=false,vel=.85){
  report()
  if(preview||timer)return
  const active=[...voices.values()].filter(v=>!v.preview && !v.released && (mode!=='drums'||t-v.time<.12))
- const match=targets.length===1 ? notes.some(p=>!kit&&tolLevel>0?(Math.abs(p.s-st)<=tolLevel&&Math.abs(p.f-fret)<=tolLevel):(p.s===st&&p.f===fret))
+ const match=targets.length===1 ? notes.some(p=>p.s===st&&p.f===fret)
    : active.length===targets.length && targets.every(p=>active.some(v=>v.s===p.s&&v.f===p.f))
  if(match){
    $('status').textContent='✓ '+$('note').textContent+' doğru!'
@@ -393,6 +404,7 @@ $('play').onclick=()=>{if(timer)return stop();tick(index);$('play').textContent=
 $('bpm').oninput=e=>{$('tempo').textContent=e.target.value;if(autoKick)startKickTimer()}
 $('lesson').onchange=e=>{stop();clearStrings();loopCount=1;$('loop').checked=(!kit&&($('lesson').selectedIndex===0||$('lesson').selectedIndex>=5))||(mode==='drums'&&$('lesson').selectedIndex>=3);booted=false
 step(0,false)
+if(mode==='drums'&&$('lesson').selectedIndex>=3)$('autoKickBtn').click()
 booted=true;e.target.blur()}
 $('prev').onclick=()=>step(index-1);$('next').onclick=()=>step(index+1);$('listen').onclick=()=>step(index)
 onkeydown=e=>{
@@ -417,7 +429,8 @@ function locate(x,y,margin=58){let p=new DOMPoint(x,y).matrixTransform(world().i
 function locateHand(x,y){
  const pos=locate(x,y,[58,82,115][tolLevel])
  if(pos&&!kit&&tolLevel>0){
-  const near=targets.find(t=>Math.abs(pos.s-t.s)<=tolLevel&&Math.abs(pos.f-t.f)<=tolLevel)
+  const near=targets.filter(t=>Math.abs(pos.s-t.s)<=tolLevel&&Math.abs(pos.f-t.f)<=tolLevel)
+    .sort((a,b)=>Math.hypot(a.s-pos.s,a.f-pos.f)-Math.hypot(b.s-pos.s,b.f-pos.f))[0]
   if(near)return {s:near.s,f:near.f}
  }
  return pos
@@ -506,7 +519,7 @@ function track(hands,worldHands=[]){
    if(!$('air').checked){stickState.clear();stickTrails.clear();return}
    const activeKeys=new Set()
    hands.forEach((h,idx)=>{
-     const key=handLabels[idx]||String(idx)
+     const key=handLabels[idx]&&handLabels.indexOf(handLabels[idx])===idx?handLabels[idx]:String(idx)
      activeKeys.add(key)
      const {grip,tip}=drumstickOf(h), prev=stickState.get(key)
      const mid=[(grip[0]+tip[0])/2,(grip[1]+tip[1])/2]
@@ -518,16 +531,17 @@ function track(hands,worldHands=[]){
      }
      const dx=prev?Math.abs(tip[0]-prev.x):0, dy=prev?tip[1]-prev.y:0, accel=dy-(prev?.vy||0)
      let lastHit=prev?.lastHit||0, armed=prev?prev.armed:true
-     if(dy<-2||nowMs-lastHit>240)armed=true
-     if(hit&&armed&&nowMs-lastHit>130&&dy>dx*1.45&&(dy>18||(dy>14&&accel>9))){
+     // A new strike needs an upstroke. Ignore a downward wobble during a sideways sweep.
+     const travelX=dx+(prev?.dx||0), travelY=dy+Math.max(0,prev?.vy||0)
+     if(dy<-5)armed=true
+     if(hit&&armed&&nowMs-lastHit>130&&dy>dx*1.45&&travelY>travelX*1.45&&(dy>18||(dy>14&&accel>9))){
        const vel=Math.max(.4,Math.min(1.25,dy/30))
        const hits=[hit]
-       if(autoKick&&hit.s!==0&&targets.some(t=>t.s===0))hits.push({s:0,f:0})
        playNotes('stick'+key+hit.s,hits,false,vel)
        strumSparks.push({x:tip[0],y:tip[1],t:nowMs,r:4+7*vel})
        lastHit=nowMs;armed=false
      }
-     stickState.set(key,{x:tip[0],y:tip[1],vy:dy,armed,lastHit})
+     stickState.set(key,{x:tip[0],y:tip[1],dx,vy:dy,armed,lastHit})
      const tr=stickTrails.get(key)||[];tr.push(tip);if(tr.length>5)tr.shift();stickTrails.set(key,tr)
    })
    for(const k of stickState.keys())if(!activeKeys.has(k)){stickState.delete(k);stickTrails.delete(k)}
@@ -640,7 +654,7 @@ function stroke(id,p,frets=new Map(),unbent=new Set()){
      const crossed=id==='camera'?(prev.y<y&&p.y>=y):((prev.y<y&&p.y>=y)||(prev.y>y&&p.y<=y))
      if(crossed&&now-strumCool[s]>90){
        strumCool[s]=now
-       if(id==='camera'&&!frets.has(s)&&unbent.has(s)){skippedUnbent=true;continue}
+       if(id==='camera'&&!frets.has(s)&&unbent.has(s)&&targets.some(t=>t.s===s&&t.f>0)){skippedUnbent=true;continue}
        notes.push({s,f:frets.get(s)??0})
      }
    }
@@ -673,7 +687,7 @@ c.onpointerdown=e=>{
    if(Math.abs(p.y)<=27)strike([{s:Math.min(5,Math.round((p.y+22.5)/9)),f:0}])
    return
  }
- const pos=locate(e.offsetX*1120/c.clientWidth,e.offsetY*630/c.clientHeight)
+ const pos=locateHand(e.offsetX*1120/c.clientWidth,e.offsetY*630/c.clientHeight)
  if(!pos)return
  if($('latch').checked){
    if(voices.get(pos.s)?.f===pos.f){mute(pos.s);report()}
