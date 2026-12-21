@@ -189,7 +189,7 @@ function syncSoundBtn(){
 $('soundBtn').onclick=async()=>{
  unlockAudio()
  try{
-   await ac.resume()
+   await Promise.race([ac.resume().catch(()=>{}),new Promise(r=>setTimeout(r,250))])
    if(kit)playNotes('test',[{s:0,f:0}],true)
    else positions('022000').forEach((n,i)=>setTimeout(()=>playNotes('test'+i,[n],true),i*35))
    $('status').textContent='Test sesi çalıyor. Yeşil ses çubuğu oynuyorsa ses üretiliyor; duymuyorsan gerçek Edge penceresini kullan.'
