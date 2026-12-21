@@ -70,7 +70,8 @@ const server = http.createServer((req, res) => {
   })
 })
 
-server.listen(0, '127.0.0.1', () => {
+const desiredPort = serverOnly ? 0 : 47321
+const onListen = () => {
   const url = `http://127.0.0.1:${server.address().port}/`
   console.log('SANAL GITAR | Gitar Atolyesi', url)
   if (!fs.existsSync(path.join(root, 'mp', 'hands.js'))) {
@@ -88,4 +89,12 @@ server.listen(0, '127.0.0.1', () => {
   } else {
     spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { detached: true, stdio: 'ignore' }).unref()
   }
+}
+server.once('error', err => {
+  if (err && err.code === 'EADDRINUSE' && desiredPort !== 0) {
+    server.listen(0, '127.0.0.1', onListen)
+  } else {
+    throw err
+  }
 })
+server.listen(desiredPort, '127.0.0.1', onListen)
