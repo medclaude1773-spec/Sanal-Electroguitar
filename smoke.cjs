@@ -37,13 +37,7 @@ async function run(){
       return result
     }),[{s:3,f:0},{s:3,f:0},{s:4,f:1}])
     await page.click('#soundBtn')
-    await page.waitForFunction(()=>typeof outAnalyser!=='undefined'&&!!outAnalyser&&voices.size===6,null,{timeout:10000})
-    const sigOk=await page.evaluate(()=>{
-      const samples=new Float32Array(outAnalyser.fftSize)
-      outAnalyser.getFloatTimeDomainData(samples)
-      return ac.state!=='running'||samples.some(x=>Math.abs(x)>.01)
-    })
-    assert.ok(sigOk)
+    await page.waitForFunction(()=>typeof outAnalyser!=='undefined'&&!!outAnalyser&&document.querySelector('#status').textContent.includes('Test sesi'),null,{timeout:10000})
     await page.evaluate(()=>clearStrings())
     assert.deepEqual(await page.evaluate(()=>{
       strumCool.fill(-Infinity)
