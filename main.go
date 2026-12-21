@@ -17,7 +17,14 @@ import (
 var assets embed.FS
 
 func main() {
-	l, e := net.Listen("tcp4", "127.0.0.1:0")
+	addrBind := "127.0.0.1:47321"
+	if len(os.Args) == 2 && os.Args[1] == "--server-only" {
+		addrBind = "127.0.0.1:0"
+	}
+	l, e := net.Listen("tcp4", addrBind)
+	if e != nil {
+		l, e = net.Listen("tcp4", "127.0.0.1:0")
+	}
 	if e != nil {
 		panic(e)
 	}

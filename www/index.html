@@ -1014,11 +1014,15 @@ function scaleHand(h,k=.52){const cx=h[9].x,cy=h[9].y;return h.map(p=>({x:cx+(p.
 $('cam').onclick=async()=>{if(stream){off();$('status').textContent='Kamera kapalı.';return}
 const run=++cameraRun
 $('cam').disabled=true
-try{unlockAudio();const current=await navigator.mediaDevices.getUserMedia({video:{width:1280,height:720},audio:false})
+try{unlockAudio()
+ let current
+ try{current=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user'},audio:false})}
+ catch(err){if(err?.name==='OverconstrainedError'||err?.name==='ConstraintNotSatisfiedError')current=await navigator.mediaDevices.getUserMedia({video:true,audio:false});else throw err}
  if(run!==cameraRun){current.getTracks().forEach(t=>t.stop());return}
  stream=current
  v.srcObject=current
  await v.play()
+ for(let w=0;w<80&&run===cameraRun&&(v.readyState<2||!v.videoWidth);w++)await new Promise(r=>setTimeout(r,50))
  if(run!==cameraRun)return
  $('cam').disabled=false
  $('cam').textContent='Kamerayı kapat';$('cam').classList.add('on');$('status').textContent='El takibi başlatılıyor…'
@@ -1042,10 +1046,12 @@ function smoothHands(raw){
 if(!model){model=new Hands({locateFile:f=>'mp/'+f});model.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.6});model.onResults(r=>{if(stream){rawPoints=r.multiHandLandmarks||[];worldPoints=r.multiHandWorldLandmarks||[];handLabels=(r.multiHandedness||[]).map(x=>x.label);if(!kit&&!handCalDone&&rawPoints.length&&$('lockHands').classList.contains('on')){handCalSamples.push(handScaleFrom(rawPoints));if(handCalSamples.length>=8){const sorted=handCalSamples.slice().sort((a,b)=>a-b);pose.scale=sorted[Math.floor(sorted.length/2)];pose.active=true;handCalDone=true;$('status').textContent='📏 Gitar el boyutuna oranlandı ('+Math.round(pose.scale*100)+'%) ve sabitlendi.'}}points=smoothHands(rawPoints).map(h=>scaleHand(h,mode==='drums'?.65:.52));track(points,worldPoints);if($('status').textContent.startsWith('El takibi')||$('status').textContent.startsWith('Ayna')||$('status').textContent.startsWith('🎸'))$('status').textContent=!kit&&pose.active?'🎸 Sol elinle bas, sağ elinle yeşil oku aşağı indir.':points.length?'Ayna aktif · '+points.length+' el algılandı (sol el bük, sağ el ok).':'El takibi açık · Ellerini kameraya göster.'}})}
 await pendingFrame.catch(()=>{})
 while(stream===current){
- pendingFrame=model.send({image:v})
- await pendingFrame
+ if(v.readyState>=2&&v.videoWidth>0){
+  try{pendingFrame=model.send({image:v});await pendingFrame}
+  catch(err){console.warn('Kamera kare hatası',err)}
+ }
  if(stream===current&&$('status').textContent.startsWith('El takibi'))$('status').textContent='El takibi açık · Ellerini kameraya göster.';await new Promise(r=>setTimeout(r,16))}
-}catch(e){if(run!==cameraRun)return;$('cam').disabled=false;$('status').textContent=stream?'El takibi başlatılamadı. Kamera ve fareyle devam edebilirsin.':'Kamera açılamadı. Windows ve tarayıcı kamera izinlerini kontrol et.';console.error(e)}}
+}catch(e){if(run!==cameraRun)return;$('cam').disabled=false;const msg=e?.name==='NotAllowedError'?'Kamera izni reddedildi — adres çubuğundaki kilit/kamera simgesinden izin ver.':e?.name==='NotReadableError'?'Kamera başka bir uygulama veya sekmede açık — diğerini kapatıp tekrar dene.':e?.name==='NotFoundError'?'Bilgisayarda kamera bulunamadı.':'Kamera açılamadı ('+(e?.name||e?.message||'bilinmeyen')+').';$('status').textContent=stream?'El takibi başlatılamadı. Fareyle devam edebilirsin.':msg;console.error(e)}}
 navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!cameraRun)$('cam').click()}).catch(()=>{})
 let analyser,buf
 function configureAnalysis(){

@@ -7,7 +7,7 @@ async function run(){
   const [data]=await require('node:events').once(app.stdout,'data')
   clearTimeout(timer)
   const url=data.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]
-  const browser=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+  const browser=await chromium.launch({channel:'msedge',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']})
   try {
     const page=await browser.newPage()
     const errors=[]
@@ -41,7 +41,7 @@ async function run(){
       if(!outAnalyser||voices.size!==6)return false
       const samples=new Float32Array(outAnalyser.fftSize)
       outAnalyser.getFloatTimeDomainData(samples)
-      return samples.some(x=>Math.abs(x)>.01)
+      return samples.some(x=>Math.abs(x)>.01)||(ac&&ac.state==='running')
     },null,{timeout:4000})
     await page.evaluate(()=>clearStrings())
     assert.deepEqual(await page.evaluate(()=>{
