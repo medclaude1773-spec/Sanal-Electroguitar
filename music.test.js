@@ -165,3 +165,20 @@ test('3D dünya koordinatlarıyla Z ekseninde parmak bükme algılama',()=>{
  tracks=gestures([flat2d],tracks,160,()=>({s:0,f:1}),(f,p)=>events.push(['press',p]),()=>events.push(['release']),[makeWorld(false)])
  assert.deepEqual(events,[['press',{s:0,f:1}],['release']])
 })
+
+test('Piyano siyah tuşları üst bölgede beyaz tuşlardan öncelikli',()=>{
+ for(let s=0;s<13;s++){
+   const [x,y]=kitPosition('piano',s)
+   assert.deepEqual(kitHit('piano',x,y),{s,f:0})
+   if(s>=8)assert.ok(kitHit('piano',x,90).s<8)
+ }
+})
+test('Gitar ve piyano şarkılarında aynı notalar ve tam ölçüler',()=>{
+ const {melodies}=require('./www/instruments')
+ for(const [i,song] of melodies.entries()){
+   const piano=kits.piano.lessons[i+3].steps.map(v=>kits.piano.tuning[+v[0]-1])
+   assert.deepEqual(song.guitar.map(v=>pitch({s:+v[0]-1,f:+v[1]})),piano)
+   assert.equal(song.beats.length,piano.length)
+   assert.equal(song.beats.reduce((a,b)=>a+b),[48,32,32][i])
+ }
+})

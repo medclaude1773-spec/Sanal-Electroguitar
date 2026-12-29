@@ -74,7 +74,12 @@ async function run(){
       console.log('Mikrofon Re3 → Fa3 → Sol3 OK')
     }
     await page.click('#soundBtn')
-    await page.waitForFunction(()=>typeof outAnalyser!=='undefined'&&!!outAnalyser&&document.querySelector('#status').textContent.includes('Test sesi'),null,{timeout:10000})
+    // Camera startup also writes #status. Check the sound itself.
+    await page.waitForFunction(()=>{
+      if(!outAnalyser)return false
+      outAnalyser.getByteTimeDomainData(meterBuf)
+      return meterBuf.some(v=>Math.abs(v-128)>2)
+    },null,{timeout:10000})
     await page.evaluate(()=>clearStrings())
     assert.deepEqual(await page.evaluate(()=>{
       strumCool.fill(-Infinity)
@@ -84,7 +89,7 @@ async function run(){
       if(index!==1||!$('lessonResult').textContent.includes('Fa3'))throw Error('Pena hedefi ilerletmedi')
       clearStrings();resetHands();step(0,false)
       return result
-    }),[0,1,2,3,4,5])
+    }),[3])
     await page.click('#panelBtn')
     assert.equal(await page.textContent('#note'),'Re3')
     await page.click('#closeDrawer')
@@ -148,6 +153,120 @@ async function run(){
     assert.equal(await page.evaluate(()=>index),1)
     await page.selectOption('#instrument','guitar')
     assert.equal(await page.textContent('#note'),'Re3')
+    assert.deepEqual(await page.evaluate(()=>{
+      clearStrings();step(0,false)
+      handLabels=['Left']
+      const hand=bent=>{
+        const p=world().transformPoint(new DOMPoint(X(1),Y(4)))
+        const h=Array.from({length:21},()=>({x:1-p.x/1120,y:(p.y+170)/630,z:0}))
+        for(const [i,d] of [[5,95],[6,55],[7,25],[8,bent?85:0]])h[i].y=(p.y+d)/630
+        return h
+      }
+      track([hand(false)])
+      track([hand(true)])
+      track([hand(true)])
+      const result=[index,...[...voices.values()].map(valueOfNote)]
+      resetHands();clearStrings();handLabels=[]
+      return result
+    }),[1,50])
+    await page.selectOption('#lesson',{index:9})
+    assert.deepEqual(await page.evaluate(()=>{
+      $('play').click()
+      playNotes('user',[{s:1,f:1}])
+      const state=[index,timer,$('note').textContent]
+      clearStrings()
+      return state
+    }),[1,null,'Do4'])
+    await page.selectOption('#instrument','piano')
+    await page.selectOption('#lesson',{index:3})
+    await page.click('#closeDrawer')
+    assert.deepEqual(await page.evaluate(()=>{
+      const hand=(bent,x=140)=>{
+        const h=Array.from({length:21},()=>({x:1-x/1120,y:555/630,z:0}))
+        for(const [i,y] of [[5,490],[6,450],[7,425],[8,bent?485:403]])h[i].y=y/630
+        return h
+      }
+      track([hand(false)])
+      track([hand(true)])
+      const first=voices.get(0)
+      for(let i=0;i<8;i++)track([hand(true)])
+      const held=[index,first===voices.get(0),first.o.frequency.value]
+      track([hand(false)])
+      track([hand(true)])
+      const result=[...held,index,$('note').textContent]
+      clearStrings();resetHands()
+      return result
+    }),[1,true,Math.fround(261.625565),2,'Sol4'])
+    assert.deepEqual(await page.evaluate(()=>{
+      clearStrings()
+      playNotes('wrong',[{s:7,f:0}])
+      const silent=voices.size===0&&index===2
+      const near=locateHand(694,403)
+      playNotes('near',[near,{s:1,f:0}])
+      const result=[silent,index,...[...voices.values()].map(valueOfNote)]
+      clearStrings();step(2,false)
+      return result
+    }),[true,3,67])
+    await page.keyboard.press('5')
+    assert.equal(await page.evaluate(()=>index),3)
+    await page.keyboard.press('w')
+    assert.equal(await page.evaluate(()=>voices.has(8)),false)
+    assert.equal(await page.getAttribute('#lessonResult','data-state'),'miss')
+    await page.locator('#board').click({position:await page.locator('#board').evaluate(c=>({x:c.clientWidth*620/1120,y:c.clientHeight*403/630}))})
+    assert.equal(await page.evaluate(()=>index),4)
+    await page.click('#panelBtn')
+    await page.selectOption('#lesson',{index:2})
+    for(const key of ['a','s','d'])await page.keyboard.press(key)
+    assert.match(await page.textContent('#coach'),/tamamladın/)
+    assert.deepEqual(await page.evaluate(()=>{
+      clearStrings();resetHands();step(0,false)
+      const frame=bent=>{
+        const h=Array.from({length:21},()=>({x:.7,y:555/630,z:0}))
+        for(const [tip,x] of [[8,140],[12,380],[16,620]]){
+          for(const [offset,y] of [[3,490],[2,450],[1,425],[0,bent?485:403]]){
+            h[tip-offset]={x:1-x/1120,y:y/630,z:0}
+          }
+        }
+        const world=h.map(()=>({x:0,y:0,z:0}))
+        for(const tip of [8,12,16]){
+          world[tip-3].y=1;world[tip-2].y=2
+          world[tip-1]={x:0,y:bent?2:3,z:bent?1:0}
+          world[tip]={x:0,y:bent?2:4,z:bent?2:0}
+        }
+        track([h],[world])
+      }
+      frame(false);frame(true);frame(true)
+      const result=[index,...voices.keys()]
+      frame(false)
+      result.push([...voices.values()].every(v=>v.released))
+      clearStrings();resetHands()
+      return result
+    }),[1,0,2,4,true])
+    for(const instrument of ['guitar','piano']){
+      await page.selectOption('#instrument',instrument)
+      for(const title of ['Küçük Yıldız','Neşeye Övgü · Tema','Mary’nin Kuzusu']){
+        await page.selectOption('#lesson',{label:title})
+        assert.equal(await page.evaluate(()=>{
+          $('loop').checked=false
+          for(let i=0;i<steps.length;i++){
+            if(i!==index)return 'stuck at '+i
+            playNotes('performer',targets)
+            release('performer')
+          }
+          clearStrings()
+          return $('lessonResult').dataset.state
+        }),'done')
+      }
+    }
+    console.log('Piyano · parmak bükme, tekrar, klavye, tıklama ve akorlar OK')
+    await page.click('#closeDrawer')
+    for(const [width,height] of [[390,844],[844,390],[1440,900]]){
+      await page.setViewportSize({width,height})
+      assert.equal(await page.evaluate(()=>{
+        const b=$('board').getBoundingClientRect()
+        return [140,620,980].every(x=>document.elementFromPoint(b.left+x*b.width/1120,b.top+403*b.height/630)===$('board'))
+      }),true,'Piyano tuşlarına erişim '+width)
+    }
     assert.deepEqual(errors,[])
     console.log(process.env.GITAR_SOURCE?'Kaynak + Edge OK':'Windows EXE + Edge OK')
   } finally {await browser.close()}

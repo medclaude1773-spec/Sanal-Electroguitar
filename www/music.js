@@ -89,7 +89,7 @@ function fingerCurl(h, tip, worldHand) {
   return {bent,released,amount}
 }
 
-function gestures(hands, tracks, now, locate, press, release, worldHands=[]) {
+function gestures(hands, tracks, now, locate, press, release, worldHands=[], tolerance=0) {
   const remaining = tracks.slice(), fresh=[]
   hands.forEach((h,idx)=>{
     const wrist=h[0], wh=worldHands[idx]
@@ -105,7 +105,9 @@ function gestures(hands, tracks, now, locate, press, release, worldHands=[]) {
         if(finger.down) release(finger)
         finger.down=false
         finger.target=locate((1-h[tip].x)*1120,h[tip].y*630)
-      } else if(curl.bent && finger.target && !finger.down){
+      } else if((curl.bent || (tolerance && curl.amount>=(tolerance===2 ? .5 : .68))) && !finger.down){
+        if(!finger.target&&tolerance)finger.target=locate((1-h[tip].x)*1120,h[tip].y*630)
+        if(!finger.target)continue
         finger.down=true
         press(finger,finger.target)
       }

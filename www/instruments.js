@@ -1,4 +1,33 @@
+// Do major, 1 = middle C. A dash extends the previous note by one beat.
+const melodies=[
+  // https://notesandsargam.com/twinkle-twinkle-little-star/
+  ['Küçük Yıldız','1155665-4433221-5544332-5544332-1155665-4433221-'],
+  // https://melodymakers.ae/blog/ode-to-joy-piano-notes
+  ['Neşeye Övgü · Tema','3345543211233.22-3345543211232.11-'],
+  // https://www.elenco.com/wp-content/uploads/2013/04/SCS-185_Manual.pdf#page=22
+  ['Mary’nin Kuzusu','3212333-222-355-3212333322321---']
+].map(([name,pattern])=>{
+  const keys=[],beats=[]
+  for(const symbol of pattern){
+    if(symbol==='-')beats[beats.length-1]++
+    else if(symbol==='.')beats[beats.length-1]=1.5
+    else{keys.push(+symbol);beats.push(beats.at(-1)===1.5 ? .5 : 1)}
+  }
+  return {name,keys,beats,guitar:keys.map(k=>['21','23','10','11','13','15'][k-1])}
+})
+const pianoShortcuts='12345678WETYU'
 const kits = {
+  piano:{
+    tuning:[60,62,64,65,67,69,71,72,61,63,66,68,70],
+    wave:[0,1,.42,.22,.12,.06,.035,.018,.01],
+    help:'Kamerada açık parmağını tuşa getir, bükerek çal ve açarak bırak. Beyaz tuşlar 1–8, siyah tuşlar W E T Y U. Aynı notayı tekrarlamak için bırakıp yeniden bas.',
+    lessons:[
+      {name:'Do majör dizisi',steps:Array.from('12345678',k=>k+'0')},
+      {name:'Arpej',steps:Array.from('1358531',k=>k+'0')},
+      {name:'Akorlar · Do, Fa, Sol',steps:['xxx0x0x0','0x0x0xxx','x0x0x0xx']},
+      ...melodies.map(({name,keys})=>({name,steps:keys.map(k=>k+'0')}))
+    ]
+  },
   baglama: {
     tuning:[57,50,55], wave:[0,1,.68,.32,.45,.16,.28,.1,.15],
     help:'Kara düzen · Alt La3, orta Re3, üst Sol3. Her sıra bir tel grubunu temsil eder. 0 açık, 1–7 yarım seslik perdelerdir.',
@@ -36,11 +65,17 @@ function drumRadius(s){
   return [102,76,66,66,70,82,80,86][s]||80
 }
 function kitPosition(mode,s){
+  if(mode==='piano')return s<8?[140+120*s,88]:[80+120*[1,2,4,5,6][s-8],-90]
   if(mode==='harp')return [175+110*s,0]
   if(mode==='drums')return [[560,110],[365,95],[175,15],[445,-75],[675,-75],[805,105],[245,-160],[915,-145]][s]||[560,0]
   return [0,80-s*80]
 }
 function kitHit(mode,x,y){
+  if(mode==='piano'){
+    if(y< -160||y>160||x<80||x>=1040)return
+    if(y<25)for(let s=8;s<13;s++)if(Math.abs(x-kitPosition(mode,s)[0])<34)return {s,f:0}
+    return {s:Math.floor((x-80)/120),f:0}
+  }
   let best, bestD=Infinity
   for(let s=0;s<kits[mode].tuning.length;s++){
     const [cx,cy]=kitPosition(mode,s)
@@ -120,4 +155,4 @@ function guitarBuffer(ac,freq,duration=2.2){
   }
   return buffer
 }
-if(typeof module!=='undefined')module.exports={kits,kitHit,kitPosition,drumRadius,drumHits,drumBuffer,guitarBuffer}
+if(typeof module!=='undefined')module.exports={melodies,kits,kitHit,kitPosition,drumRadius,drumHits,drumBuffer,guitarBuffer}
