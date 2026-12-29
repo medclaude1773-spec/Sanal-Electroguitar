@@ -15,6 +15,13 @@ async function run(){
     page.on('pageerror',e=>errors.push(String(e)))
     page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url())})
     if(process.env.GITAR_CANVAS)await page.addInitScript(()=>{
+      // Headless Windows runners may have no audio endpoint. Keep the real
+      // Web Audio graph and its clock running with a silent output sink.
+      window.AudioContext=class extends AudioContext{
+        constructor(opts){super({...opts,sinkId:{type:'none'},sampleRate:48000})}
+      }
+      const query=navigator.permissions.query.bind(navigator.permissions)
+      navigator.permissions.query=opts=>opts.name==='camera'?Promise.resolve({state:'prompt'}):query(opts)
       const media=navigator.mediaDevices, original=media.getUserMedia.bind(media)
       media.getUserMedia=async options=>{
         if(!options.video)return original(options)
@@ -65,7 +72,10 @@ async function run(){
         media.getUserMedia=original
         testString.start()
       })
-      await page.waitForFunction(()=>index===1,null,{timeout:5000})
+      await page.waitForFunction(()=>index===1,null,{timeout:15000}).catch(async err=>{
+        console.error(await page.evaluate(()=>[ac.state,ac.currentTime,heard,$('heard').textContent,index]),errors)
+        throw err
+      })
       await page.waitForTimeout(600)
       assert.equal(await page.evaluate(()=>index),1)
       await page.evaluate(()=>testString.frequency.value=hz(53))
